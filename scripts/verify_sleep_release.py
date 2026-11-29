@@ -13,10 +13,13 @@ from functools import partial
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+from build import HOME_LATEST_COUNT, LATEST_RELEASE_COUNT
+
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = json.loads((ROOT / 'catalogue/books.json').read_text())
-LATEST_BOOK = max((b for b in CATALOGUE if b['status'] == 'live'),
-                  key=lambda b: b.get('catalogueAdded') or b.get('released') or '')['id']
+LATEST_BOOKS = sorted((b for b in CATALOGUE if b['status'] == 'live'),
+                      key=lambda b: b.get('catalogueAdded') or b.get('released') or '', reverse=True)
+LATEST_LIMITS = {'': HOME_LATEST_COUNT, 'latest/': LATEST_RELEASE_COUNT}
 TARGETS = ['', 'books/', 'categories/journals/', 'latest/', 'books/80-day-sleep/']
 COVER = 'assets/covers/80-day-sleep-20261015.webp'
 ASIN = 'B0HN65B19G'
@@ -107,10 +110,14 @@ def main():
                             assert box['x'] >= -1 and box['x'] + box['width'] <= width + 1, (width, target, box)
                     if target != TARGETS[-1]:
                         card = page.locator('a.book-card[href$="books/80-day-sleep/"]')
-                        assert card.count() == 1, target
-                        assert card.locator('img').get_attribute('src').endswith(COVER)
-                        if target in ['', 'latest/']:
-                            assert page.locator('a.book-card').first.get_attribute('href').endswith(f'books/{LATEST_BOOK}/')
+                        if target in LATEST_LIMITS:
+                            latest_ids = [b['id'] for b in LATEST_BOOKS[:LATEST_LIMITS[target]]]
+                            assert [href.rstrip('/').split('/')[-1] for href in page.locator('a.book-card').evaluate_all('(cards) => cards.map(card => card.href)')] == latest_ids
+                            assert card.count() == int('80-day-sleep' in latest_ids), target
+                        else:
+                            assert card.count() == 1, target
+                        if card.count():
+                            assert card.locator('img').get_attribute('src').endswith(COVER)
                     else:
                         assert page.locator('h1').inner_text() == 'The 80-Day Sleep'
                         assert page.locator('.product-subtitle').inner_text() == 'A Daily Sleep Journal'

@@ -41,7 +41,8 @@ jobs:
           node-version: '24'
       - name: Install validation dependencies
         run: |
-          python -m pip install Pillow reportlab pypdf
+          # The printable grid check relies on the pypdf 6 text visitor.
+          python -m pip install Pillow reportlab pypdf==6.21.4
           npm install --prefix "$RUNNER_TEMP/kd-lighthouse" --no-save lighthouse@13.5.0 axe-core@4.10.3
       - name: Build and validate preservation
         env:
@@ -78,7 +79,7 @@ jobs:
         env:
           KD_LIGHTHOUSE_MODULE_DIR: ${{ runner.temp }}/kd-lighthouse/node_modules
           CHROME_PATH: /usr/bin/google-chrome
-          KD_RESPONSIVE_TARGETS: '["", "books/", "categories/journals/", "latest/", "books/80-day-sleep/", "books/nostalgic-word-search-1950s-1980s/", "categories/puzzles/", "books/easy-word-search-for-dementia/", "books/travel-and-world-cities/", "books/comfort-food-and-baking/", "books/dinosaur-colouring-and-discovery/", "categories/colouring/"]'
+          KD_RESPONSIVE_TARGETS: '["", "books/", "categories/journals/", "latest/", "books/80-day-sleep/", "books/nostalgic-word-search-1950s-1980s/", "categories/puzzles/", "books/easy-word-search-for-dementia/", "books/travel-and-world-cities/", "books/comfort-food-and-baking/", "books/dinosaur-colouring-and-discovery/", "categories/colouring/", "books/the-cotswold-village-casebook/"]'
           KD_REPORT_DIR: ${{ runner.temp }}/kd-catalogue-reports
         run: node scripts/check_responsive.mjs
       - name: Measure only homepage and nostalgia mobile changes

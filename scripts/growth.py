@@ -22,6 +22,6 @@ def related_books(book, books):
         ['easy-word-search-for-dementia', 'british-nostalgia', 'nostalgic-word-search-1950s-1980s'],
         ['first-time-football-coach', 'season-planner'],
     ]
-    preferred = next((g for g in groups if book['id'] in g), [])
+    preferred = book.get('relatedBookIds') or next((g for g in groups if book['id'] in g), [])
     candidates = [b for b in books if b['id'] != book['id'] and b['category'] == book['category'] and b.get('audience') == book.get('audience')]
     return sorted(candidates, key=lambda b: (b['id'] not in preferred, preferred.index(b['id']) if b['id'] in preferred else 99))[:3]
