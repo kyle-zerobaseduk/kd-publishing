@@ -41,7 +41,8 @@ jobs:
           node-version: '24'
       - name: Install validation dependencies
         run: |
-          python -m pip install Pillow reportlab pypdf
+          # The printable grid check relies on the pypdf 6 text visitor.
+          python -m pip install Pillow reportlab pypdf==6.21.4
           npm install --prefix "$RUNNER_TEMP/kd-lighthouse" --no-save lighthouse@13.5.0 axe-core@4.10.3
       - name: Build and validate preservation
         env:
