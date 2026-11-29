@@ -75,9 +75,10 @@ try {
         await page.$eval('.preview-dialog img', image => image.src));
     }
     await page.keyboard.press('Escape');
-    if(canBuy) await page.click('.amazon-link[data-placement="after_preview"]');
+    await page.waitForSelector('.preview-dialog[open]', {hidden:true});
+    if(canBuy) await page.locator('.amazon-link[data-placement="after_preview"]').click();
     const events=await page.evaluate(()=>window.dataLayer.filter(e=>e[0]==='event').map(e=>({name:e[1],params:e[2]})));
-    assert.equal(events.filter(e=>e.name==='amazon_click').length,Number(canBuy));
+    assert.equal(events.filter(e=>e.name==='amazon_click').length,Number(canBuy),`${book.id} Amazon event`);
     if(canBuy){
       assert.equal(events.find(e=>e.name==='amazon_click').params.placement,'after_preview');
       assert.equal(events.find(e=>e.name==='amazon_click').params.destination_url,expected);

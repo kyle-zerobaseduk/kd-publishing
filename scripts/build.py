@@ -112,7 +112,8 @@ def preview(book, pre, page):
         # Sample order only, for previews whose interior page numbers are unverified.
         return f'''<button class="preview" type="button" data-preview="{pre}{image_path}" data-page="{page}" aria-label="Enlarge interior sample {page} of {name}"><img src="{pre}{image_path}" alt="Sample interior page {page} from {name}" width="{width}" height="{height}" loading="lazy"><span>Sample {page}<span class="preview-action">Enlarge <span aria-hidden="true">↗</span></span></span></button>'''
     alt = book.get('previewAlt', {}).get(str(page)) or f'Actual interior page {page} from {short_title(book)}'
-    return f'''<button class="preview" type="button" data-preview="{pre}{image_path}" data-page="{page}" aria-label="Enlarge interior sample page {page} of {name}"><img src="{pre}{image_path}" alt="{e(alt)}" width="{width}" height="{height}" loading="lazy"><span>Page {page}<span class="preview-action">Enlarge <span aria-hidden="true">↗</span></span></span></button>'''
+    aspect_ratio = f' style="aspect-ratio: {width} / {height}"' if book.get('largePreviews') else ''
+    return f'''<button class="preview" type="button" data-preview="{pre}{image_path}" data-page="{page}" aria-label="Enlarge interior sample page {page} of {name}"><img src="{pre}{image_path}" alt="{e(alt)}" width="{width}" height="{height}" loading="lazy"{aspect_ratio}><span>Page {page}<span class="preview-action">Enlarge <span aria-hidden="true">↗</span></span></span></button>'''
 
 
 def cover(book, pre, loading='lazy'):
