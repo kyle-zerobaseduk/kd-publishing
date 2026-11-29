@@ -33,8 +33,8 @@ def find(name):
     return matches[0]
 
 
-def image(page, width):
-    zoom = min(1.55, width / page.rect.width * 1.25)
+def image(page, width, max_zoom=1.55):
+    zoom = min(max_zoom, width / page.rect.width * 1.25)
     pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
     return Image.frombytes('RGB', (pix.width, pix.height), pix.samples)
 
@@ -70,6 +70,7 @@ for book in books:
     for number in book['previewPages']:
         if not 1 <= number <= len(pdf):
             raise ValueError(f'{ident}: invalid page {number} of {len(pdf)}')
-        im = image(pdf[number - 1], 950)
-        save_web(im, ROOT / preview_path(book, number), 850, quality)
+        large = book.get('largePreviews')
+        im = image(pdf[number - 1], 950, max_zoom=5 / 3 if large else 1.55)
+        save_web(im, ROOT / preview_path(book, number), 850, 90 if large else quality)
 print(f'Exported web images for {len(books)} books')

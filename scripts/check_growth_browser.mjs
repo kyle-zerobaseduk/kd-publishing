@@ -70,6 +70,10 @@ try {
     // Cancel external navigation only in the test; leave the click handler under test intact.
     await page.$$eval('.amazon-link',nodes=>nodes.forEach(n=>n.addEventListener('click',e=>e.preventDefault())));
     await page.click('[data-preview]');
+    if (book.largePreviews) {
+      assert.equal(await page.$eval('[data-full-preview]', a => a.href),
+        await page.$eval('.preview-dialog img', image => image.src));
+    }
     await page.keyboard.press('Escape');
     if(canBuy) await page.click('.amazon-link[data-placement="after_preview"]');
     const events=await page.evaluate(()=>window.dataLayer.filter(e=>e[0]==='event').map(e=>({name:e[1],params:e[2]})));
@@ -86,7 +90,7 @@ try {
     assert.equal(preview[0].params.asin,book.asin);
     assert.equal(events.filter(e=>e.name==='book_page_view').length,1);
     await page.evaluate(()=>localStorage.clear());
-    if(['easy-word-search-for-dementia','dinosaur-colouring-and-discovery'].includes(book.id)){
+    if(book.largePreviews || ['easy-word-search-for-dementia','dinosaur-colouring-and-discovery'].includes(book.id)){
       await page.addScriptTag({content:axe});
       violations=await page.evaluate(async()=>(await axe.run(document)).violations);
       assert.deepEqual(violations.map(v=>v.id),[],`${book.id} accessibility`);

@@ -66,7 +66,7 @@ def main():
             if parsed.scheme or parsed.netloc: continue
             target = (path.parent / parsed.path).resolve() if parsed.path else path
             if target.is_dir(): target /= 'index.html'
-            if target.suffix == '.pdf':
+            if target.suffix in {'.pdf', '.webp'}:
                 assert target.is_file(), (path, href)
                 continue
             assert target in pages, (path, href)
@@ -99,7 +99,11 @@ def main():
         assert data['author'] == {'@type': 'Person', 'name': 'Kyle Dyer'}
         assert data['bookFormat'] == 'https://schema.org/Paperback'
         assert (ROOT / data['image'].removeprefix(ORIGIN + '/')).is_file()
-        assert not {'offers', 'review', 'aggregateRating', 'isbn', 'numberOfPages', 'datePublished'} & data.keys()
+        assert not {'offers', 'review', 'aggregateRating', 'isbn', 'datePublished'} & data.keys()
+        assert data.get('numberOfPages') == book.get('pageCount')
+        assert data.get('bookEdition') == book.get('edition')
+        expected_series = {'@type': 'BookSeries', 'name': book['series']} if book.get('series') else None
+        assert data.get('isPartOf') == expected_series
         assert [x['position'] for x in trail['itemListElement']] == [1, 2, 3]
         assert [x['item'] for x in trail['itemListElement']] == [ORIGIN + '/', ORIGIN + '/categories/' + book['category'] + '/', page.canonical]
         assert trail['itemListElement'][1]['name'] == CATS[book['category']][0]

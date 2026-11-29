@@ -16,6 +16,8 @@ BOOKS = json.loads((ROOT / 'catalogue/books.json').read_text())
 ORIGIN = os.environ.get('KD_SITE_URL', 'https://kyle-zerobaseduk.github.io/kd-publishing').rstrip('/')
 GA_ID = os.environ.get('KD_GA4_ID', 'G-64LMW6KFB7')
 SEARCH_CONSOLE_TOKEN = json.loads((ROOT / 'catalogue/search-console.json').read_text())['verificationToken']
+HOME_LATEST_COUNT = 4
+LATEST_RELEASE_COUNT = 8
 # Resolve presentation before main parses; reads a preference only, never activates GA.
 CONSENT_BOOTSTRAP = '<script>(()=>{const c=JSON.parse(document.getElementById("site-config").textContent);if(!/^G-[A-Z0-9]+$/.test(c.ga4))return;let v;try{v=localStorage.getItem("kd_analytics_consent");}catch{}if(v!=="yes"&&v!=="no")document.getElementById("cookie-notice").hidden=false;})();</script>'
 
@@ -61,6 +63,12 @@ def book_markup(book, path, image):
             'bookFormat': 'https://schema.org/Paperback', 'inLanguage': 'en-GB'}
     if book.get('publisher'):
         data['publisher'] = {'@type': 'Organization', 'name': book['publisher']}
+    if book.get('edition'):
+        data['bookEdition'] = book['edition']
+    if book.get('pageCount'):
+        data['numberOfPages'] = book['pageCount']
+    if book.get('series'):
+        data['isPartOf'] = {'@type': 'BookSeries', 'name': book['series']}
     if book['asin']:
         data['identifier'] = {'@type': 'PropertyValue', 'propertyID': 'ASIN', 'value': book['asin']}
     items = [data]
@@ -103,7 +111,8 @@ def preview(book, pre, page):
     if book.get('previewLabel') == 'sample':
         # Sample order only, for previews whose interior page numbers are unverified.
         return f'''<button class="preview" type="button" data-preview="{pre}{image_path}" data-page="{page}" aria-label="Enlarge interior sample {page} of {name}"><img src="{pre}{image_path}" alt="Sample interior page {page} from {name}" width="{width}" height="{height}" loading="lazy"><span>Sample {page}<span class="preview-action">Enlarge <span aria-hidden="true">↗</span></span></span></button>'''
-    return f'''<button class="preview" type="button" data-preview="{pre}{image_path}" data-page="{page}" aria-label="Enlarge interior sample page {page} of {name}"><img src="{pre}{image_path}" alt="Actual interior page {page} from {name}" width="{width}" height="{height}" loading="lazy"><span>Page {page}<span class="preview-action">Enlarge <span aria-hidden="true">↗</span></span></span></button>'''
+    alt = book.get('previewAlt', {}).get(str(page)) or f'Actual interior page {page} from {short_title(book)}'
+    return f'''<button class="preview" type="button" data-preview="{pre}{image_path}" data-page="{page}" aria-label="Enlarge interior sample page {page} of {name}"><img src="{pre}{image_path}" alt="{e(alt)}" width="{width}" height="{height}" loading="lazy"><span>Page {page}<span class="preview-action">Enlarge <span aria-hidden="true">↗</span></span></span></button>'''
 
 
 def cover(book, pre, loading='lazy'):
@@ -163,7 +172,7 @@ def titleblock(kicker, title, text=''):
 def home():
     pre=''
     hero=next(b for b in BOOKS if b['id']=='high-fantasy-realms')
-    latest=sorted((b for b in BOOKS if b['status']=='live'),key=lambda b:b.get('catalogueAdded') or b.get('released') or '',reverse=True)[:4]
+    latest=sorted((b for b in BOOKS if b['status']=='live'),key=lambda b:b.get('catalogueAdded') or b.get('released') or '',reverse=True)[:HOME_LATEST_COUNT]
     categorytiles=''.join(f'<a class="category-tile" href="categories/{key}/"><span class="eyebrow">{str(sum(b["category"]==key for b in BOOKS))} {"title" if sum(b["category"]==key for b in BOOKS)==1 else "titles"}</span><h3>{e(label)}</h3><span aria-hidden="true">↗</span></a>' for key,(label,_) in CATS.items())
     main=f'''<section class="hero"><div class="container hero-grid"><div class="hero-copy"><span class="eyebrow">K.D.Publishing · Independent books by Kyle Dyer</span><h1>Find your next <em>page to enjoy.</em></h1><p>Word searches for curious minds, colouring for creative moments, practical football coaching guides and thoughtful gifts. Find your kind of book and see real pages before buying on Amazon.</p><div class="actions"><a class="button" href="books/">Explore all books <span aria-hidden="true">↗</span></a><a class="quiet-link" href="resources/">Try a free printable</a></div></div><a class="hero-book" href="books/high-fantasy-realms/" aria-label="Explore High Fantasy Realms"><span class="hero-book-image">{cover(hero,pre,'eager')}</span><span class="hero-book-caption"><span class="eyebrow">From our collection</span><strong>High Fantasy Realms</strong><span class="text-link">See the artwork <span aria-hidden="true">↗</span></span></span></a></div></section>
       <section class="section container"><div class="section-heading"><div><span class="eyebrow">Browse the collection</span><h2>Follow your curiosity</h2></div><p>Explore the collections of published books.</p></div><div class="category-grid">{categorytiles}</div></section>
@@ -192,25 +201,39 @@ def products():
         amazon_url=b.get('amazonUrl') or f'https://www.amazon.co.uk/dp/{b["asin"]}'
         purchase=(f'<a class="button amazon-link" href="{e(amazon_url)}" target="_blank" rel="noopener noreferrer" data-book-id="{b["id"]}" data-asin="{b["asin"]}">Buy on Amazon UK <span aria-hidden="true">↗</span></a>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else '<p class="review-note">Amazon UK purchase link temporarily unavailable. We’re checking this listing.</p>' if b['status']=='live' else '<p class="review-note">Paperback in review. An Amazon purchase link will be added after publication.</p>')
         purchase_note = '<small>Amazon handles your order. Prices and availability may change there.</small>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else ''
-        specs=f'<dl class="facts"><div><dt>Format</dt><dd>{e(b.get("format","Paperback"))}</dd></div><div><dt>Author</dt><dd>Kyle Dyer</dd></div><div><dt>Collection</dt><dd>{e(CATS[b["category"]][0])}</dd></div>'+(f'<div><dt>Publisher</dt><dd>{e(b["publisher"])}</dd></div>' if b.get('publisher') else '')+(f'<div><dt>ASIN</dt><dd>{b["asin"]}</dd></div>' if b['asin'] else '')+'</dl>'
+        specs=f'<dl class="facts"><div><dt>Format</dt><dd>{e(b.get("format","Paperback"))}</dd></div><div><dt>Author</dt><dd>Kyle Dyer</dd></div><div><dt>Collection</dt><dd>{e(CATS[b["category"]][0])}</dd></div>'+(f'<div><dt>Publisher</dt><dd>{e(b["publisher"])}</dd></div>' if b.get('publisher') else '')+(f'<div><dt>ASIN</dt><dd>{b["asin"]}</dd></div>' if b['asin'] else '')
+        specs += ''.join(f'<div><dt>{label}</dt><dd>{e(b[key])}</dd></div>'
+                         for key, label in [('edition', 'Edition'), ('trimSize', 'Trim size'), ('pageCount', 'Pages')]
+                         if b.get(key))
+        specs += '</dl>'
         details=('<ul>'+''.join(f'<li>{e(feature)}</li>' for feature in b['features'])+'</ul>' if b.get('features') else '')+(f'<p>{e(b["giftNote"])}</p>' if b.get('giftNote') else '')
         if b.get('companion'):
             companion = next(x for x in BOOKS if x['id'] == b['companion']['id'])
             details += f'<p>{e(b["companion"]["text"])} <a href="../{e(companion["id"])}/">{e(short_title(companion))}</a>.</p>'
         subtitle = f'<p class="product-subtitle">{e(b["subtitle"])}</p>' if b.get('subtitle') else ''
         samples=''.join(preview(b, pre, page) for page in b['previewPages'])
+        preview_layout = ' preview-grid-large' if b.get('largePreviews') else ''
+        dialog_image = '<img alt="Enlarged book interior sample">'
+        full_size = ''
+        if b.get('largePreviews') or b.get('previewDialogPage'):
+            first_sample = preview_path(b, b.get('previewDialogPage', b['previewPages'][0]))
+            width, height = webp_size(ROOT / first_sample)
+            dialog_image = f'<img alt="Enlarged book interior sample" src="{pre}{first_sample}" width="{width}" height="{height}" loading="lazy">'
+            if b.get('largePreviews'):
+                full_size = f'<div class="preview-full-size"><a class="text-link" href="{pre}{first_sample}" data-full-preview target="_blank" rel="noopener">Open full-size image <span aria-hidden="true">↗</span></a></div>'
         related=related_books(b, BOOKS)
+        product_label = '· In review' if b['status'] != 'live' else ('· ' + e(b['edition']) if b.get('edition') else '')
         second_purchase = purchase.replace('class="button amazon-link"', 'class="button amazon-link" data-placement="after_preview"')
         after_preview = (f'<div class="after-preview"><div><h3>Is this the book for you?</h3><p>Check today’s price and paperback availability on Amazon UK.</p></div>{second_purchase}</div>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else '')
         related_section = f'''<section class="section container"><div class="section-heading"><div><span class="eyebrow">Keep exploring</span><h2>More from this shelf</h2></div><a class="text-link" href="{pre}categories/{b['category']}/">View category <span aria-hidden="true">↗</span></a></div>{cards(related,pre)}</section>''' if related else ''
-        main=f'''<section class="container product"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{pre}">Home</a> / <a href="{pre}categories/{b['category']}/">{e(CATS[b['category']][0])}</a> / <span>{e(name)}</span></nav><div class="product-grid"><div class="product-cover">{cover(b,pre,'eager')}</div><div class="product-info"><span class="eyebrow">{e(CATS[b['category']][0])} {'· In review' if b['status']!='live' else ''}</span><h1>{e(b.get('pageHeading', b['title']))}</h1>{subtitle}<p class="lead">{e(b.get('productDescription', b['description']))}</p><div class="purchase" id="purchase"><div class="product-actions">{purchase}<a class="button button-secondary" href="#inside">Look inside <span aria-hidden="true">↓</span></a></div>{purchase_note}</div><div class="product-details">{details}</div>{specs}</div></div></section><section class="section section-tint" id="inside"><div class="container"><div class="section-heading"><div><span class="eyebrow">Actual book pages</span><h2>Look inside</h2></div><p>Reduced-size samples from the finished interior. Tap a page for a closer look.</p></div><div class="preview-grid">{samples}</div>{after_preview}</div></section>{reader_reviews.render(b,pre)}{related_section}<dialog class="preview-dialog" aria-label="Enlarged interior preview"><button type="button" class="dialog-close" aria-label="Close preview">Close ×</button><img alt="Enlarged book interior sample"><p></p></dialog>'''
+        main=f'''<section class="container product"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{pre}">Home</a> / <a href="{pre}categories/{b['category']}/">{e(CATS[b['category']][0])}</a> / <span>{e(name)}</span></nav><div class="product-grid"><div class="product-cover">{cover(b,pre,'eager')}</div><div class="product-info"><span class="eyebrow">{e(CATS[b['category']][0])} {product_label}</span><h1>{e(b.get('pageHeading', b['title']))}</h1>{subtitle}<p class="lead">{e(b.get('productDescription', b['description']))}</p><div class="purchase" id="purchase"><div class="product-actions">{purchase}<a class="button button-secondary" href="#inside">Look inside <span aria-hidden="true">↓</span></a></div>{purchase_note}</div><div class="product-details">{details}</div>{specs}</div></div></section><section class="section section-tint" id="inside"><div class="container"><div class="section-heading"><div><span class="eyebrow">Actual book pages</span><h2>Look inside</h2></div><p>Reduced-size samples from the finished interior. Tap a page for a closer look.</p></div><div class="preview-grid{preview_layout}">{samples}</div>{after_preview}</div></section>{reader_reviews.render(b,pre)}{related_section}<dialog class="preview-dialog" aria-label="Enlarged interior preview"><button type="button" class="dialog-close" aria-label="Close preview">Close ×</button>{dialog_image}<p></p>{full_size}</dialog>'''
         main += book_resources(b["id"], pre)
         main += free_page_link(b, pre)
         shell(f'books/{b["id"]}/index.html', b.get('seoTitle', full_title(b)), b.get('metaDescription', b['description']+' See actual interior pages and book information.'), main, image, b)
 
 
 def simple():
-    latest=sorted((b for b in BOOKS if b['status']=='live'),key=lambda b:b.get('catalogueAdded') or b.get('released') or '',reverse=True)[:8]
+    latest=sorted((b for b in BOOKS if b['status']=='live'),key=lambda b:b.get('catalogueAdded') or b.get('released') or '',reverse=True)[:LATEST_RELEASE_COUNT]
     main=titleblock('New on the shelf','Latest releases','Explore the books most recently added to our catalogue, with genuine interior pages to browse.')+'<section class="container section">'+cards(latest,'../',heading=2)+'</section>'
     shell('latest/index.html','Latest releases','The latest K.D.Publishing book releases, with genuine page previews.',main)
     shell('about/index.html','About K.D.Publishing','K.D.Publishing is an independent publishing brand creating puzzle, colouring, practical and reflective books.',titleblock('Who we are','Independent books, many ways to explore','K.D.Publishing is the independent publishing brand of author Kyle Dyer.')+'<section class="container prose section"><h2>A growing collection</h2><p>Our books range from themed word searches and detailed colouring scenes to practical grassroots football guides and guided journals. Each book has its own purpose, while care with the finished pages ties the collection together.</p><p>Explore a book’s page to see genuine samples from its interior before visiting Amazon.</p><a class="button button-dark" href="../books/">Browse the collection</a></section>')

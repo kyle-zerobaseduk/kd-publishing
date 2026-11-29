@@ -116,8 +116,10 @@
   }));
   const dialog = document.querySelector('.preview-dialog');
   if (dialog) {
+    const fullPreview = dialog.querySelector('[data-full-preview]');
     document.querySelectorAll('[data-preview]').forEach(button => button.addEventListener('click', () => {
       dialog.querySelector('img').src = button.dataset.preview;
+      if (fullPreview) fullPreview.href = button.dataset.preview;
       dialog.querySelector('img').alt = button.querySelector('img').alt;
       dialog.querySelector('p').textContent = 'Actual interior sample · Page ' + button.dataset.page;
       dialog.showModal();
