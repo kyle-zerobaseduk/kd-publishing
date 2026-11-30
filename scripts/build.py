@@ -140,6 +140,21 @@ def cards(books, pre, heading=3):
     return f'<div class="book-grid{layout}">' + ''.join(card(b, pre, heading) for b in books) + '</div>'
 
 
+def series_section(book, pre):
+    series = book.get('series')
+    if not series:
+        return ''
+    volumes = [b for b in BOOKS if b.get('series') == series and b['status'] == 'live']
+    other_volumes = [b for b in volumes if b['id'] != book['id']]
+    if not other_volumes:
+        return ''
+    summary = ''
+    if all(b.get('mysteryCount') for b in volumes):
+        total = sum(b['mysteryCount'] for b in volumes)
+        summary = f'<p>{total} cosy British logic-grid mysteries across {len(volumes)} volumes.</p>'
+    return f'''<section class="section container" aria-labelledby="book-series-heading"><div class="section-heading"><h2 id="book-series-heading">{e(series)} series</h2>{summary}</div>{cards(other_volumes, pre)}</section>'''
+
+
 def shell(path, title, description, main, image=None, book=None, resource=None, extra_structured=''):
     pre = prefix(path)
     image = image or 'assets/covers/high-fantasy-realms.webp'
@@ -222,12 +237,15 @@ def products():
             dialog_image = f'<img alt="Enlarged book interior sample" src="{pre}{first_sample}" width="{width}" height="{height}" loading="lazy">'
             if b.get('largePreviews'):
                 full_size = f'<div class="preview-full-size"><a class="text-link" href="{pre}{first_sample}" data-full-preview target="_blank" rel="noopener">Open full-size image <span aria-hidden="true">↗</span></a></div>'
-        related=related_books(b, BOOKS)
+        series = b.get('series')
+        shelf = [other for other in BOOKS if other.get('series') != series] if series else BOOKS
+        related=related_books(b, shelf)
+        product_collection = series if series and series != b['title'] else CATS[b['category']][0]
         product_label = '· In review' if b['status'] != 'live' else ('· ' + e(b['edition']) if b.get('edition') else '')
         second_purchase = purchase.replace('class="button amazon-link"', 'class="button amazon-link" data-placement="after_preview"')
         after_preview = (f'<div class="after-preview"><div><h3>Is this the book for you?</h3><p>Check today’s price and paperback availability on Amazon UK.</p></div>{second_purchase}</div>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else '')
         related_section = f'''<section class="section container"><div class="section-heading"><div><span class="eyebrow">Keep exploring</span><h2>More from this shelf</h2></div><a class="text-link" href="{pre}categories/{b['category']}/">View category <span aria-hidden="true">↗</span></a></div>{cards(related,pre)}</section>''' if related else ''
-        main=f'''<section class="container product"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{pre}">Home</a> / <a href="{pre}categories/{b['category']}/">{e(CATS[b['category']][0])}</a> / <span>{e(name)}</span></nav><div class="product-grid"><div class="product-cover">{cover(b,pre,'eager')}</div><div class="product-info"><span class="eyebrow">{e(CATS[b['category']][0])} {product_label}</span><h1>{e(b.get('pageHeading', b['title']))}</h1>{subtitle}<p class="lead">{e(b.get('productDescription', b['description']))}</p><div class="purchase" id="purchase"><div class="product-actions">{purchase}<a class="button button-secondary" href="#inside">Look inside <span aria-hidden="true">↓</span></a></div>{purchase_note}</div><div class="product-details">{details}</div>{specs}</div></div></section><section class="section section-tint" id="inside"><div class="container"><div class="section-heading"><div><span class="eyebrow">Actual book pages</span><h2>Look inside</h2></div><p>Reduced-size samples from the finished interior. Tap a page for a closer look.</p></div><div class="preview-grid{preview_layout}">{samples}</div>{after_preview}</div></section>{reader_reviews.render(b,pre)}{related_section}<dialog class="preview-dialog" aria-label="Enlarged interior preview"><button type="button" class="dialog-close" aria-label="Close preview">Close ×</button>{dialog_image}<p></p>{full_size}</dialog>'''
+        main=f'''<section class="container product"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{pre}">Home</a> / <a href="{pre}categories/{b['category']}/">{e(CATS[b['category']][0])}</a> / <span>{e(name)}</span></nav><div class="product-grid"><div class="product-cover">{cover(b,pre,'eager')}</div><div class="product-info"><span class="eyebrow">{e(product_collection)} {product_label}</span><h1>{e(b.get('pageHeading', b['title']))}</h1>{subtitle}<p class="lead">{e(b.get('productDescription', b['description']))}</p><div class="purchase" id="purchase"><div class="product-actions">{purchase}<a class="button button-secondary" href="#inside">Look inside <span aria-hidden="true">↓</span></a></div>{purchase_note}</div><div class="product-details">{details}</div>{specs}</div></div></section><section class="section section-tint" id="inside"><div class="container"><div class="section-heading"><div><span class="eyebrow">Actual book pages</span><h2>Look inside</h2></div><p>Reduced-size samples from the finished interior. Tap a page for a closer look.</p></div><div class="preview-grid{preview_layout}">{samples}</div>{after_preview}</div></section>{series_section(b, pre)}{reader_reviews.render(b,pre)}{related_section}<dialog class="preview-dialog" aria-label="Enlarged interior preview"><button type="button" class="dialog-close" aria-label="Close preview">Close ×</button>{dialog_image}<p></p>{full_size}</dialog>'''
         main += book_resources(b["id"], pre)
         main += free_page_link(b, pre)
         shell(f'books/{b["id"]}/index.html', b.get('seoTitle', full_title(b)), b.get('metaDescription', b['description']+' See actual interior pages and book information.'), main, image, b)

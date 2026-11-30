@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from build_resources import selected
 from resource_content import route
-from build import BOOKS, CATS, ORIGIN, ROOT, full_title, verification_tag, CONSENT_BOOTSTRAP
+from build import BOOKS, CATS, ORIGIN, ROOT, full_title, series_section, verification_tag, CONSENT_BOOTSTRAP
 
 PRIORITY = {'first-time-football-coach', 'season-planner', 'british-nostalgia',
             'i-deleted-the-honest-version', 'cozy-christmas-word-search'}
@@ -127,18 +127,23 @@ def main():
         def old(path):
             return subprocess.check_output(['git', 'show', baseline + ':' + path], cwd=ROOT)
         before = json.loads(old('catalogue/books.json'))
-        # Catalogue updates may add records; every existing record stays exact.
         current = {b['id']: b for b in BOOKS}
-        # Book 26's owner-confirmed purchase-link activation is the only
-        # permitted change to an existing record in this controlled release.
+        additions = [b for b in BOOKS if b['id'] not in {x['id'] for x in before}]
+        casebook = 'the-cotswold-village-casebook'
+        casebook_volume_2 = casebook + '-volume-2'
+        casebook_launch = any(b['id'] == casebook_volume_2 for b in additions)
+        # Allow only the verified count on the existing Casebook catalogue record.
+        series_updated = {b['id'] for b in before if casebook_launch and b['id'] == casebook
+                          and current.get(b['id']) == dict(b, mysteryCount=40)}
+        # Protect the previously authorised Book 26 purchase-link activation.
         activated = {b['id'] for b in before
                      if b['id'] == 'easy-word-search-for-dementia'
                      and b.get('amazonLinkEnabled') is False
                      and b.get('asin') == 'B0HNTX86GX'
                      and b.get('amazonUrl') == 'https://www.amazon.co.uk/dp/B0HNTX86GX'
                      and current.get(b['id']) == dict(b, amazonLinkEnabled=True)}
-        assert all(current.get(b['id']) == b or b['id'] in activated for b in before), 'Existing catalogue metadata changed'
-        additions = [b for b in BOOKS if b['id'] not in {x['id'] for x in before}]
+        authorised_changes = activated | series_updated
+        assert all(current.get(b['id']) == b or b['id'] in authorised_changes for b in before), 'Existing catalogue metadata changed'
         assert len(BOOKS) == len(before) + len(additions)
         assert (ROOT/'catalogue/search-console.json').read_bytes() == old('catalogue/search-console.json')
         original_assets = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', baseline, '--', 'assets/covers', 'assets/previews', 'assets/responsive'], cwd=ROOT).decode().splitlines()
@@ -167,7 +172,15 @@ def main():
                 collection_pages = {'index.html', 'books/index.html', 'latest/index.html'} | {f'categories/{b["category"]}/index.html' for b in additions}
                 if relative in new_pages | collection_pages: continue
             previous=old(path.relative_to(ROOT).as_posix()).decode()
-            if relative in {f'books/{ident}/index.html' for ident in activated}:
+            if casebook_launch and relative == f'books/{casebook}/index.html':
+                original_volume_section = series_section(current[casebook], '../../')
+                for ident, peer in ((casebook, casebook_volume_2), (casebook_volume_2, casebook)):
+                    section = series_section(current[ident], '../../')
+                    assert f'href="../../books/{peer}/"' in section and '80 cosy British logic-grid mysteries' in section
+                    markup = (ROOT / 'books' / ident / 'index.html').read_text()
+                    assert markup.count(section) == 1
+                assert path.read_text().replace(original_volume_section, '', 1) == previous, 'Casebook Volume 1 changed beyond the series section'
+            elif relative in {f'books/{ident}/index.html' for ident in activated}:
                 unavailable = '<p class="review-note">Amazon UK purchase link temporarily unavailable. We’re checking this listing.</p>'
                 button = '<a class="button amazon-link" href="https://www.amazon.co.uk/dp/B0HNTX86GX" target="_blank" rel="noopener noreferrer" data-book-id="easy-word-search-for-dementia" data-asin="B0HNTX86GX">Buy on Amazon UK <span aria-hidden="true">↗</span></a>'
                 ending = '</div></div><div class="product-details">'
@@ -183,7 +196,7 @@ def main():
             from check_growth_preservation import check
             check(baseline)
         else:
-            print(f'PASS: all {len(before)} existing catalogue records, ASINs, Amazon destinations, original assets, verification token and base CSS exact; {len(additions)} added books; protected HTML unchanged outside declared additions')
+            print(f'PASS: {len(before)} existing listings preserved with their ASINs, Amazon destinations, original assets, verification token and base CSS; {len(additions)} catalogue additions; protected HTML unchanged outside declared updates')
         if activated:
             print('PASS: Book 26 owner-confirmed link activation only; all other record fields and page content exact')
     for r in selected():
