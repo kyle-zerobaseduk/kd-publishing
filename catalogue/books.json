@@ -74,6 +74,7 @@
     "format": "Paperback",
     "trimSize": "7 × 10 inches",
     "pageCount": 164,
+    "mysteryCount": 40,
     "description": "Investigate 40 cosy British logic-grid puzzles. Follow the clues and piece together each village mystery in Brackenwold.",
     "productDescription": "Step into Brackenwold, a fictional Cotswold village where a missing fête trophy or a misplaced brass seal can spark an investigation. Read the clues, mark your logic grid and use deduction to solve 40 cosy mysteries. Settle in with an easy case or take your time with a more challenging one.",
     "features": [
@@ -104,5 +105,48 @@
     ],
     "seoTitle": "The Cotswold Village Casebook: Logic Puzzles",
     "metaDescription": "Solve 40 cosy British logic-grid mysteries in Brackenwold, from easy to challenging. Read the clues and try a genuine sample from Volume 1."
+  },
+  {
+    "id": "the-cotswold-village-casebook-volume-2",
+    "title": "More Mysteries from Brackenwold",
+    "subtitle": "Cosy British Logic-Grid Mysteries",
+    "shortTitle": "More Mysteries from Brackenwold — Volume 2",
+    "series": "The Cotswold Village Casebook",
+    "edition": "Volume 2",
+    "category": "puzzles",
+    "asin": "B0HT975T6X",
+    "amazonUrl": "https://www.amazon.co.uk/dp/B0HT975T6X",
+    "status": "live",
+    "released": "2026-11-29",
+    "catalogueAdded": "2026-11-30",
+    "publisher": "K.D.Publishing",
+    "format": "Paperback",
+    "trimSize": "7 × 10 inches",
+    "pageCount": 152,
+    "mysteryCount": 40,
+    "description": "Return to Brackenwold for 40 new logic-grid mysteries in Volume 2 of The Cotswold Village Casebook.",
+    "productDescription": "Return to Brackenwold, a fictional Cotswold village where a missing size label or a mysterious photograph can set a case in motion. Read the clues, mark the logic grids and see what you can deduce. With 40 new, self-contained cases, you can revisit familiar faces or make this your first visit.",
+    "features": [
+      "40 cosy British mysteries for readers who enjoy a village whodunnit and solving puzzles by deduction.",
+      "12 Easy, 16 Medium and 12 Challenging cases, with labelled logic grids and space for notes.",
+      "Two progressive hints per case and fully worked solutions that show how the clues fit together."
+    ],
+    "coverSource": "Cotswold_V2_Concept_B_PROVISIONAL_Full_Wrap_v1.0.pdf",
+    "coverTrim": [504, 720],
+    "coverAlt": "More Mysteries from Brackenwold front cover with cream lettering on forest green and an illustrated Cotswold manor framed by flowers and a gate",
+    "interiorSource": "Cotswold_Volume_2_Refined_Interior_v1.1.pdf",
+    "previewPages": [8, 9],
+    "previewAlt": {
+      "8": "Page 8 of More Mysteries from Brackenwold, with the story and six clues for The Smallest Pair of Skates",
+      "9": "Page 9 of More Mysteries from Brackenwold, with the key and three blank logic grids for The Smallest Pair of Skates"
+    },
+    "largePreviews": true,
+    "companion": {
+      "id": "the-cotswold-village-casebook",
+      "text": "For your first visit to Brackenwold, explore"
+    },
+    "relatedBookIds": ["british-nostalgia", "garden-and-flowers", "comfort-food-and-baking"],
+    "seoTitle": "More Mysteries from Brackenwold — Volume 2",
+    "metaDescription": "Return to Brackenwold for 40 new cosy British logic-grid mysteries. Try a genuine sample case and explore three difficulty levels in Volume 2."
   }
 ]
