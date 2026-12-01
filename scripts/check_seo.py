@@ -7,13 +7,14 @@ import json
 import re
 import subprocess
 from collections import deque
+from hashlib import sha256
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from build_resources import selected
 from resource_content import route
-from build import BOOKS, CATS, ORIGIN, ROOT, full_title, series_section, verification_tag, CONSENT_BOOTSTRAP
+from build import BOOKS, CATS, ORIGIN, ROOT, e, full_title, series_section, verification_tag, CONSENT_BOOTSTRAP
 
 PRIORITY = {'first-time-football-coach', 'season-planner', 'british-nostalgia',
             'i-deleted-the-honest-version', 'cozy-christmas-word-search'}
@@ -143,11 +144,28 @@ def main():
                      and b.get('amazonUrl') == 'https://www.amazon.co.uk/dp/B0HNTX86GX'
                      and current.get(b['id']) == dict(b, amazonLinkEnabled=True)}
         authorised_changes = activated | series_updated
+        dragons = 'high-fantasy-realms-dragons'
+        dragons_cover = f'assets/covers/{dragons}.webp'
+        previous_dragons = next((b for b in before if b['id'] == dragons), None)
+        # The two hashes limit this exception to the reviewed front-cover replacement.
+        dragons_correction = (
+            not additions and previous_dragons and previous_dragons['asin'] == 'B0HSJ1FY1R'
+            and sha256(old(dragons_cover)).hexdigest() == 'af4f54485dc6ee28869c41319cb2c8d7ee41aff33dd914e691f9041ba582eeed'
+            and sha256((ROOT / dragons_cover).read_bytes()).hexdigest() == 'a2085ec431075c508fbcecaef785712a574fcb3387bf52f3a2645586f5afa3dc'
+        )
+        if dragons_correction:
+            cover_alt = 'High Fantasy Realms front cover with a dragon, goblins, an ancient tree and a castle in black-and-white line art'
+            assert current[dragons] == dict(previous_dragons, coverAlt=cover_alt)
+            authorised_changes.add(dragons)
+            existing_cover_tag = re.compile(r'(<img\b[^<>]*\bsrc="(?:\.\./)*' + re.escape(dragons_cover)
+                                            + r'" alt=")[^"]*(" width="740" height=")959(")')
         assert all(current.get(b['id']) == b or b['id'] in authorised_changes for b in before), 'Existing catalogue metadata changed'
         assert len(BOOKS) == len(before) + len(additions)
         assert (ROOT/'catalogue/search-console.json').read_bytes() == old('catalogue/search-console.json')
         original_assets = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', baseline, '--', 'assets/covers', 'assets/previews', 'assets/responsive'], cwd=ROOT).decode().splitlines()
         for name in ['robots.txt', *original_assets]:
+            if dragons_correction and name == dragons_cover:
+                continue
             assert (ROOT/name).read_bytes() == old(name), name
         baseline_css=old('styles.css').decode()
         assert (ROOT/'styles.css').read_text().startswith(baseline_css), 'Existing design CSS altered'
@@ -172,7 +190,10 @@ def main():
                 collection_pages = {'index.html', 'books/index.html', 'latest/index.html'} | {f'categories/{b["category"]}/index.html' for b in additions}
                 if relative in new_pages | collection_pages: continue
             previous=old(path.relative_to(ROOT).as_posix()).decode()
-            if casebook_launch and relative == f'books/{casebook}/index.html':
+            if dragons_correction:
+                expected = existing_cover_tag.sub(lambda match: f'{match[1]}{e(cover_alt)}{match[2]}964{match[3]}', previous)
+                assert path.read_text() == expected, f'Page changed beyond the Dragons cover attributes: {relative}'
+            elif casebook_launch and relative == f'books/{casebook}/index.html':
                 original_volume_section = series_section(current[casebook], '../../')
                 for ident, peer in ((casebook, casebook_volume_2), (casebook_volume_2, casebook)):
                     section = series_section(current[ident], '../../')
@@ -195,6 +216,8 @@ def main():
         if args.growth_release:
             from check_growth_preservation import check
             check(baseline)
+        elif dragons_correction:
+            print('PASS: verified Dragons cover replacement and alt text only; book data, links and remaining cover and preview assets preserved')
         else:
             print(f'PASS: {len(before)} existing listings preserved with their ASINs, Amazon destinations, original assets, verification token and base CSS; {len(additions)} catalogue additions; protected HTML unchanged outside declared updates')
         if activated:
