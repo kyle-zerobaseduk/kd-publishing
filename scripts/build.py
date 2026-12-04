@@ -299,17 +299,19 @@ def free_colouring():
         size_kb = max(1, round((ROOT / item['pdf']).stat().st_size / 1024))
         size = f'{size_kb / 1024:.1f} MB' if size_kb >= 1024 else f'{size_kb} KB'
         amazon_url = b.get('amazonUrl') or f'https://www.amazon.co.uk/dp/{b["asin"]}'
+        activity = (f' data-activity-id="{e(item["activityId"])}" data-book-id="{b["id"]}"' if item.get('activityId') else '')
+        print_hint = '' if item.get('a4') else ' On A4 paper, choose “Fit to page” when printing.'
         anchor_id = f'free-{b["id"]}'
         main += (f'<section class="container section" aria-labelledby="{anchor_id}"><div class="product-grid"><div class="product-cover">'
                  f'<img src="{pre}{item["thumbnail"]}" alt="{e(item["alt"])}" width="{width}" height="{height}" loading="eager"></div>'
                  f'<div class="product-info"><span class="eyebrow">{e(label)} · {e(name)}</span><h2 id="{anchor_id}">{e(item["heading"])}</h2>'
                  f'<p class="lead">{e(item["summary"])}</p><p>Page {item["interiorPage"]} of <a class="text-link" href="{pre}books/{b["id"]}/">{e(name)}</a>, taken from the finished book interior.</p>'
-                 f'<div class="product-actions"><a class="button button-dark" href="{pre}{item["pdf"]}" download data-free-page-download="{b["id"]}" data-asin="{b["asin"]}" data-asset-id="{e(item["pdf"].split("/")[-1])}">Download free page (PDF) <span aria-hidden="true">↓</span></a>'
+                 f'<div class="product-actions"><a class="button button-dark" href="{pre}{item["pdf"]}" download{activity} data-free-page-download="{b["id"]}" data-asin="{b["asin"]}" data-asset-id="{e(item["pdf"].split("/")[-1])}">Download free page (PDF) <span aria-hidden="true">↓</span></a>'
                  f'<a class="button amazon-link" data-placement="free_colouring_page" href="{e(amazon_url)}" target="_blank" rel="noopener noreferrer" data-book-id="{b["id"]}" data-asin="{b["asin"]}" data-book-title="{e(name)}" data-category="{b["category"]}">Buy on Amazon UK <span aria-hidden="true">↗</span></a></div>'
-                 f'<small>PDF · {size} · {e(item["printNotes"])}. On A4 paper, choose “Fit to page” when printing.</small>'
+                 f'<small>PDF · {size} · {e(item["printNotes"])}.{print_hint}</small>'
                  f'<p><a class="text-link" href="{pre}books/{b["id"]}/">See more pages from {e(name)} <span aria-hidden="true">↗</span></a></p></div></div></section>')
     main += ('<section class="container prose section"><h2>Using these pages</h2><p>Free for personal use. Please don’t resell. Print as many copies as you like for yourself, your family or your classroom; '
-             'please share a link to this page rather than uploading the files elsewhere.</p><p>© K.D.Publishing. Each page comes from the finished paperback interior; Amazon handles book orders, prices and availability.</p></section>')
+             'please share a link to this page rather than uploading the files elsewhere.</p><p>© K.D.Publishing. The labelled book extracts come from the finished paperback interiors; Amazon handles book orders, prices and availability.</p></section>')
     first = free_pages()[0]
     shell(FREE_PAGES_PATH, 'Free printable colouring pages',
           'Download free printable colouring pages from K.D.Publishing books: a dragon over a fantasy castle and a T. rex for kids, as print-ready PDFs.',

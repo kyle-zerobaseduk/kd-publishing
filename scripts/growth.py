@@ -4,6 +4,8 @@ def resource_teasers(pre='', category=None):
     from build import e
     from build_resources import selected
     from resource_content import route
+    if category == 'colouring':
+        return f'<section class="container section"><h2>Free colouring pages</h2><a class="text-link" href="{pre}free-colouring-pages/">Choose a colouring sheet to print</a></section>'
     clusters = {'guides': 'football', 'puzzles': 'puzzles', 'humour': 'workplace-humour'}
     rows = [r for r in selected() if category is None or r['cluster'] == clusters.get(category)]
     if not rows:

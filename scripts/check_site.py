@@ -98,6 +98,7 @@ def check():
                     assert set(button.get('rel', '').split()) >= {'noopener', 'noreferrer'}
             assert len([x for x in parsed.images if '/previews/' in x.get('src','') and x['alt'] not in ('Preview button', 'Enlarged book interior sample')]) == len(b['previewPages'])
     allowed_pdfs = {ROOT / d['path'] for r in __import__('resource_content').ALL_RESOURCES for d in r['downloads']}
+    allowed_pdfs.update(ROOT / item['extraActivity']['path'] for item in free_items if 'extraActivity' in item)
     # Free colouring pages: one owner-selected print-quality interior page each, never a whole interior.
     free_pdfs = {ROOT / item['pdf'] for item in free_items}
     assert set(ROOT.rglob('*.pdf')) <= allowed_pdfs | free_pdfs and not list(ROOT.rglob('*.zip'))

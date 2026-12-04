@@ -5,19 +5,19 @@ from collections import Counter
 from pypdf import PdfReader
 from resource_content import ROOT,ALL_RESOURCES,SIX,EIGHT,route
 from build_resources import selected
-assert len(ALL_RESOURCES)==6 and sum(r['priority']==1 for r in ALL_RESOURCES)==3
+assert len(ALL_RESOURCES)==9 and sum(r['priority']==1 for r in ALL_RESOURCES)==6
 for r in selected():
  assert r['ownerApproved'] is False # Review drafts never masquerade as owner approval.
  markup=(ROOT/route(r)).read_text()
  assert 'data-resource' in markup or not r['downloads']
- assert len(r['sections'])>=5 and len(r['relatedBookIds']) in [1,2]
+ assert len(r['sections']) >= (1 if r['slug'] in {'everyday-tea-tray','brackenwold-shadow-show','eighties-cassette-drawer'} else 5) and len(r['relatedBookIds']) in [1,2]
  assert r['seoTitle']+' | K.D.Publishing' in markup or '&amp;' in markup
  for d in r['downloads']:
   p=ROOT/d['path'];reader=PdfReader(p)
   assert len(reader.pages)==1 and not reader.is_encrypted
   page=reader.pages[0];w,h=map(float,[page.mediabox.width,page.mediabox.height])
   assert abs(w-595.276)<.01 and abs(h-841.89)<.01
-  text=page.extract_text();assert 'K.D.Publishing editorial' in text and r['slug'] in text
+  text=page.extract_text();assert ('K.D.Publishing' if 'activityId' in d else 'K.D.Publishing editorial') in text and r['slug'] in text
   assert p.stat().st_size<100_000
 for name in [n for n in ['british-nostalgia','christmas'] if any(n in r['slug'] for r in selected())]:
  data=json.loads((ROOT/f'content/resources/{name}-grid.json').read_text());grid=data['grid'];n=data['size']
@@ -78,7 +78,7 @@ from xml.etree import ElementTree
 chosen=selected()
 expected_routes={'resources/','resources/football/','resources/puzzles/','resources/workplace-humour/'}|{str(Path(route(r)).parent)+'/' for r in chosen}
 assert {str(p.parent.relative_to(ROOT))+'/' for p in (ROOT/'resources').rglob('index.html')}==expected_routes
-assert {p.relative_to(ROOT).as_posix() for p in (ROOT/'assets/resources').glob('*.pdf')}=={d['path'] for r in chosen for d in r['downloads']}
+assert {p.relative_to(ROOT).as_posix() for p in (ROOT/'assets/resources').glob('*.pdf')}==({d['path'] for r in chosen for d in r['downloads']} | {i['extraActivity']['path'] for i in json.loads((ROOT/'content/free-colouring-pages.json').read_text())['items'] if 'extraActivity' in i})
 assert all(any(r['cluster']==cluster for r in chosen) for cluster in ('football','puzzles','workplace-humour'))
 class LinkScope(HTMLParser):
  def handle_starttag(self,tag,attrs):

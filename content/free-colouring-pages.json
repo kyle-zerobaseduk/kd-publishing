@@ -21,7 +21,21 @@
       "heading": "Tyrannosaurus rex",
       "summary": "A friendly T. rex among palm trees and ferns, with two short facts to share. Made for children ages 4–7.",
       "alt": "Colouring page from Dinosaur Colouring & Discovery: a Tyrannosaurus rex among palm trees and ferns, with two short facts",
-      "printNotes": "Single-sided US Letter page (8.5 × 11 in) with vector line art"
+      "printNotes": "Single-sided US Letter page (8.5 × 11 in) with vector line art",
+      "activityId": "trex-page59"
+    },
+    {
+      "bookId": "high-fantasy-realms-dragons",
+      "activityId": "dragon-page9",
+      "interiorPage": 9,
+      "sourcePdf": "High Fantasy Realms: Dragons, Goblins & Ancient Ents | Published Books",
+      "pdf": "assets/free-colouring/high-fantasy-realms-dragons-page-9-a4-v1.1.pdf",
+      "thumbnail": "assets/free-colouring/high-fantasy-realms-dragons-page-9.webp",
+      "heading": "The dragon above the castle",
+      "summary": "A winged dragon towers over a hillside castle. Follow the rooflines and towers down to the village below.",
+      "alt": "Original book illustration of a dragon above the tall towers of a hillside castle",
+      "printNotes": "A4 portrait · single-sided · actual size / 100%",
+      "a4": true
     }
   ]
 }

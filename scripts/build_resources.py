@@ -3,6 +3,7 @@
 Owner approval is required before merge/deployment, never fabricated in content.
 """
 import json,os,shutil
+from datetime import date
 from resource_content import ALL_RESOURCES, CLUSTERS, ROOT,route
 
 def selected():
@@ -15,12 +16,13 @@ def render_resource(r):
  pre='../../../'
  body=f'<nav class="breadcrumbs container" aria-label="Breadcrumb"><a href="{pre}">Home</a> / <a href="../../">Resources</a> / <a href="../">{e(CLUSTERS[r["cluster"]])}</a> / <span>{e(r["title"])}</span></nav>'
  body+=titleblock(CLUSTERS[r['cluster']],r['title'],r['summary'])
- body+=f'<article class="container prose section resource-article"><p class="resource-byline">By {e(r["author"])} · Editorially reviewed <time datetime="{r["reviewedDate"]}">9 October 2026</time></p>'
+ body+=f'<article class="container prose section resource-article"><p class="resource-byline">By {e(r["author"])} · Editorially reviewed <time datetime="{r["reviewedDate"]}">{date.fromisoformat(r["reviewedDate"]).strftime("%d %B %Y").lstrip("0")}</time></p>'
  if r['downloads']:
   body+='<section class="resource-downloads" aria-labelledby="downloads"><h2 id="downloads">Free printables</h2>'
   for d in r['downloads']:
    size=(ROOT/d['path']).stat().st_size
-   body+=f'<p><a class="text-link" href="{pre}{e(d["path"])}" data-resource-download="{e(r["slug"])}" data-asset-id="{e(d["path"].split("/")[-1])}">{e(d["label"])}</a><br><small>PDF · {max(1,round(size/1024))} KB · {e(d["printNotes"])}</small></p>'
+   extra=(f' data-activity-id="{e(d["activityId"])}" data-book-id="{e(d["bookId"])}"' if 'activityId' in d else '')
+   body+=f'<p><a class="text-link" href="{pre}{e(d["path"])}" data-resource-download="{e(r["slug"])}"{extra} data-asset-id="{e(d["path"].split("/")[-1])}">{e(d["label"])}</a><br><small>PDF · {max(1,round(size/1024))} KB · {e(d["printNotes"])}</small></p>'
   body+='<p>The PDF opens directly. You can then save or print it.</p>'
   if r['slug']=='u8-small-squad-training-session':
    body+=f'<p>Want a whole season planned? <a class="text-link" href="{pre}books/season-planner/" data-related-book="season-planner" data-resource-id="{e(r["slug"])}">U7 &amp; U8 Season Planner</a> · 24 guided weeks of 60-minute sessions</p>'

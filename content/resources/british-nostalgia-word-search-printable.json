@@ -78,6 +78,20 @@
       "path": "assets/resources/british-nostalgia-solution.pdf",
       "label": "Download the separate answer sheet",
       "printNotes": "A4 portrait · print at 100% / actual size"
+    },
+    {
+      "path": "assets/resources/high-street-v1.pdf",
+      "label": "Saturday on the high street — activity sheet",
+      "printNotes": "A4 portrait · actual size / 100% · single-sided",
+      "activityId": "high-street",
+      "bookId": "british-nostalgia"
+    },
+    {
+      "path": "assets/resources/high-street-answer-v1.pdf",
+      "label": "Saturday on the high street — separate answer sheet",
+      "printNotes": "A4 portrait · actual size / 100% · single-sided",
+      "activityId": "high-street",
+      "bookId": "british-nostalgia"
     }
   ],
   "sources": []

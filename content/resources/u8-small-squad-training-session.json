@@ -176,6 +176,13 @@
       "path": "assets/resources/u8-small-squad-session-card.pdf",
       "label": "Download the 60-minute session card",
       "printNotes": "A4 portrait · print at 100% / actual size"
+    },
+    {
+      "path": "assets/resources/pass-and-move-v1.pdf",
+      "label": "Pass, move and notice — activity sheet",
+      "printNotes": "A4 portrait · actual size / 100% · single-sided",
+      "activityId": "pass-and-move",
+      "bookId": "first-time-football-coach"
     }
   ],
   "sources": [
