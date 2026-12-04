@@ -1,0 +1,40 @@
+{
+  "slug": "eighties-cassette-drawer",
+  "cluster": "puzzles",
+  "title": "The cassette drawer",
+  "seoTitle": "The cassette drawer | Free printable activity",
+  "summary": "Rewind to the 1980s with ten words from the cassette drawer.",
+  "description": "Rewind to the 1980s with ten words from the cassette drawer.",
+  "priority": 1,
+  "relatedBookIds": [
+    "nostalgic-word-search-1950s-1980s"
+  ],
+  "author": "K.D.Publishing editorial",
+  "reviewedDate": "2026-12-04",
+  "ownerApproved": false,
+  "sections": [
+    {
+      "heading": "Print and play",
+      "paragraphs": [
+        "Download the activity first. Keep the answer sheet separate until you are ready to check. No sign-up is required."
+      ]
+    }
+  ],
+  "downloads": [
+    {
+      "path": "assets/resources/cassette-v1.pdf",
+      "label": "The cassette drawer — activity sheet",
+      "printNotes": "A4 portrait · actual size / 100% · single-sided",
+      "activityId": "cassette",
+      "bookId": "nostalgic-word-search-1950s-1980s"
+    },
+    {
+      "path": "assets/resources/cassette-answer-v1.pdf",
+      "label": "The cassette drawer — separate answer sheet",
+      "printNotes": "A4 portrait · actual size / 100% · single-sided",
+      "activityId": "cassette",
+      "bookId": "nostalgic-word-search-1950s-1980s"
+    }
+  ],
+  "sources": []
+}

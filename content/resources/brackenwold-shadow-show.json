@@ -1,0 +1,40 @@
+{
+  "slug": "brackenwold-shadow-show",
+  "cluster": "puzzles",
+  "title": "The missing shadow cue",
+  "seoTitle": "The missing shadow cue | Free printable activity",
+  "summary": "Four painted panels and a broken string. Use the rehearsal notes to put a village shadow show back in order.",
+  "description": "Four painted panels and a broken string. Use the rehearsal notes to put a village shadow show back in order.",
+  "priority": 1,
+  "relatedBookIds": [
+    "the-cotswold-village-casebook"
+  ],
+  "author": "K.D.Publishing editorial",
+  "reviewedDate": "2026-12-04",
+  "ownerApproved": false,
+  "sections": [
+    {
+      "heading": "Print and play",
+      "paragraphs": [
+        "Download the activity first. Keep the answer sheet separate until you are ready to check. No sign-up is required."
+      ]
+    }
+  ],
+  "downloads": [
+    {
+      "path": "assets/resources/shadow-show-v1.pdf",
+      "label": "The missing shadow cue — activity sheet",
+      "printNotes": "A4 portrait · actual size / 100% · single-sided",
+      "activityId": "shadow-show",
+      "bookId": "the-cotswold-village-casebook"
+    },
+    {
+      "path": "assets/resources/shadow-show-answer-v1.pdf",
+      "label": "The missing shadow cue — separate answer sheet",
+      "printNotes": "A4 portrait · actual size / 100% · single-sided",
+      "activityId": "shadow-show",
+      "bookId": "the-cotswold-village-casebook"
+    }
+  ],
+  "sources": []
+}

@@ -106,10 +106,10 @@
     event('review_submit_attempt', { book_id: config.book.id });
   });
   document.querySelectorAll('[data-resource-download]').forEach(link => link.addEventListener('click', () => {
-    event('printable_download', { resource_id: link.dataset.resourceDownload, asset_id: link.dataset.assetId, destination_url: link.href });
+    event(link.dataset.activityId ? 'resource_download' : 'printable_download', { activity_id: link.dataset.activityId, book_slug: link.dataset.bookId, resource_id: link.dataset.resourceDownload, asset_id: link.dataset.assetId, destination_url: link.href });
   }));
   document.querySelectorAll('[data-free-page-download]').forEach(link => link.addEventListener('click', () => {
-    event('free_page_download', { book_id: link.dataset.freePageDownload, asin: link.dataset.asin, asset_id: link.dataset.assetId, destination_url: link.href });
+    event('free_page_download', { activity_id: link.dataset.activityId, book_slug: link.dataset.bookId, book_id: link.dataset.freePageDownload, asin: link.dataset.asin, asset_id: link.dataset.assetId, destination_url: link.href });
   }));
   document.querySelectorAll('[data-related-book]').forEach(link => link.addEventListener('click', () => {
     event('related_book_click', { resource_id: link.dataset.resourceId, book_id: link.dataset.relatedBook });

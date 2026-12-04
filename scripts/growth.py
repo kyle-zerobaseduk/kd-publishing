@@ -4,8 +4,16 @@ def resource_teasers(pre='', category=None):
     from build import e
     from build_resources import selected
     from resource_content import route
+    # The homepage and catalogue shelves feature a curated selection.
+    # The Resources hubs independently list the complete released collection.
+    featured = {
+        'u8-small-squad-training-session',
+        'british-nostalgia-word-search-printable',
+        'secret-santa-gifts-work-colleagues-uk',
+    }
     clusters = {'guides': 'football', 'puzzles': 'puzzles', 'humour': 'workplace-humour'}
-    rows = [r for r in selected() if category is None or r['cluster'] == clusters.get(category)]
+    rows = [r for r in selected() if r['slug'] in featured
+            and (category is None or r['cluster'] == clusters.get(category))]
     if not rows:
         return ''
     links = ''.join(f'<article class="resource-teaser"><span class="eyebrow">Free resource</span><h3><a href="{pre}{route(r).removesuffix("index.html")}">{e(r["title"])}</a></h3><p>{e(r["summary"])}</p></article>' for r in rows)
