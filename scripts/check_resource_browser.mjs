@@ -85,7 +85,19 @@ try{
    if(record.downloads.length)await page.$eval('[data-resource-download]',e=>e.click());
    const events=await page.evaluate(()=>Array.from(window.dataLayer,a=>Array.from(a)));
    assert.equal(events.filter(a=>a[1]==='related_book_click').length,1);
-   assert.equal(events.filter(a=>a[1]==='printable_download').length,record.downloads.length?1:0);
+   const firstDownload = record.downloads[0];
+   const downloadEvents = events.filter(a => ['printable_download', 'resource_download'].includes(a[1]));
+   assert.equal(downloadEvents.length, firstDownload ? 1 : 0);
+   if (firstDownload) {
+    const [, eventName, params] = downloadEvents[0];
+    assert.equal(eventName, firstDownload.activityId ? 'resource_download' : 'printable_download');
+    assert.equal(params.resource_id, record.slug);
+    assert.equal(params.asset_id, path.basename(firstDownload.path));
+    if (firstDownload.activityId) {
+     assert.equal(params.activity_id, firstDownload.activityId);
+     assert.equal(params.book_slug, firstDownload.bookId);
+    }
+   }
    await page.goto(origin+'/privacy/',{waitUntil:'networkidle0'});
    assert.equal(await page.$eval('#cookie-notice',e=>e.hidden),true);
    await page.evaluate(()=>{document.cookie='_ga_TEST=example; path=/';sessionStorage.setItem('kd_campaign','{}');});external.length=0;
