@@ -149,5 +149,50 @@
     "relatedBookIds": ["british-nostalgia", "garden-and-flowers", "comfort-food-and-baking"],
     "seoTitle": "More Mysteries from Brackenwold — Volume 2",
     "metaDescription": "Return to Brackenwold for 40 new cosy British logic-grid mysteries. Try a genuine sample case and explore three difficulty levels in Volume 2."
+  },
+  {
+    "id": "the-cotswold-village-casebook-volume-3",
+    "title": "Secrets of Brackenwold",
+    "seoTitle": "Secrets of Brackenwold — Volume 3",
+    "subtitle": "",
+    "shortTitle": "Secrets of Brackenwold — Volume 3",
+    "series": "The Cotswold Village Casebook",
+    "edition": "Volume 3",
+    "category": "puzzles",
+    "asin": "B0HTVNJM4L",
+    "amazonUrl": "https://www.amazon.co.uk/dp/B0HTVNJM4L",
+    "status": "live",
+    "released": "2026-12-04",
+    "excludeFromEarlierSeriesSections": true,
+    "catalogueAdded": "2026-12-04",
+    "publisher": "K.D.Publishing",
+    "format": "Paperback",
+    "trimSize": "7 × 10 inches",
+    "pageCount": 196,
+    "mysteryCount": 40,
+    "description": "Forty standalone investigations and a separate final mystery in a Cotswold village.",
+    "productDescription": "The Hall lights go out. Across the brook, a lamp comes on in the old manor. Start with any of forty village investigations, then open The Light for the Last House using earlier clues or the recovery exhibits.",
+    "features": [
+      "Compare witnesses, trace journeys and mark up logic grids across three difficulty levels.",
+      "Two progressive hints and a worked solution accompany each investigation and the finale."
+    ],
+    "coverSource": "BKW-V3-COVER-20261203_v2.1_01_A.pdf",
+    "coverAlt": "Secrets of Brackenwold framed manor cover with a lit window, evergreen border and 40 Mysteries plaque",
+    "interiorSource": "BKW-V3-INT-20261203_v1.1_Interior.pdf",
+    "previewPages": [
+      10,
+      11
+    ],
+    "previewAlt": {
+      "10": "The Voice in the Coat Cupboard, with witness observations and three possible sounds",
+      "11": "Blank evidence and findings worksheet for The Voice in the Coat Cupboard"
+    },
+    "largePreviews": true,
+    "relatedBookIds": [
+      "british-nostalgia",
+      "garden-and-flowers",
+      "comfort-food-and-baking"
+    ],
+    "metaDescription": "Explore forty cosy village investigations and a separate finale. Read a genuine clue page and try the blank worksheet from Secrets of Brackenwold."
   }
 ]

@@ -144,14 +144,16 @@ def series_section(book, pre):
     series = book.get('series')
     if not series:
         return ''
-    volumes = [b for b in BOOKS if b.get('series') == series and b['status'] == 'live']
+    volumes = [b for b in BOOKS if b.get('series') == series and b['status'] == 'live'
+               and (b['id'] == book['id'] or not b.get('excludeFromEarlierSeriesSections'))]
     other_volumes = [b for b in volumes if b['id'] != book['id']]
     if not other_volumes:
         return ''
     summary = ''
     if all(b.get('mysteryCount') for b in volumes):
         total = sum(b['mysteryCount'] for b in volumes)
-        summary = f'<p>{total} cosy British logic-grid mysteries across {len(volumes)} volumes.</p>'
+        kind = 'standalone British mysteries' if book.get('excludeFromEarlierSeriesSections') else 'cosy British logic-grid mysteries'
+        summary = f'<p>{total} {kind} across {len(volumes)} volumes.</p>'
     return f'''<section class="section container" aria-labelledby="book-series-heading"><div class="section-heading"><h2 id="book-series-heading">{e(series)} series</h2>{summary}</div>{cards(other_volumes, pre)}</section>'''
 
 
