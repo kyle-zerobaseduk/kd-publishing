@@ -122,7 +122,7 @@ def main():
                         assert page.locator('h1').inner_text() == 'The 80-Day Sleep'
                         assert page.locator('.product-subtitle').inner_text() == 'A Daily Sleep Journal'
                         assert page.locator('.product-cover img').get_attribute('src').endswith(COVER)
-                        assert page.locator('.amazon-link').count() == 2
+                        assert page.locator('.amazon-link').count() == 3
                         for purchase in page.locator('.amazon-link').all():
                             assert purchase.get_attribute('href') == AMAZON
                         assert page.locator('meta[property="og:image"]').get_attribute('content').endswith(COVER)

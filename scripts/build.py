@@ -3,6 +3,7 @@ import html
 import json
 import os
 import re
+import subprocess
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -71,6 +72,8 @@ def book_markup(book, path, image):
         data['isPartOf'] = {'@type': 'BookSeries', 'name': book['series']}
     if book['asin']:
         data['identifier'] = {'@type': 'PropertyValue', 'propertyID': 'ASIN', 'value': book['asin']}
+        data['sameAs'] = f"https://www.amazon.co.uk/dp/{book['asin']}"
+        data.setdefault('publisher', {'@type': 'Organization', 'name': 'K.D.Publishing'})
     items = [data]
     if ORIGIN:
         data['@id'] = url(path) + '#book'
@@ -145,14 +148,16 @@ def series_section(book, pre):
     if not series:
         return ''
     volumes = [b for b in BOOKS if b.get('series') == series and b['status'] == 'live'
-               and (b['id'] == book['id'] or not b.get('excludeFromEarlierSeriesSections'))]
+               and (b['id'] == book['id'] or b['id'] in book.get('relatedBookIds', [])
+                    or not b.get('excludeFromEarlierSeriesSections'))]
     other_volumes = [b for b in volumes if b['id'] != book['id']]
     if not other_volumes:
         return ''
     summary = ''
     if all(b.get('mysteryCount') for b in volumes):
         total = sum(b['mysteryCount'] for b in volumes)
-        kind = 'standalone British mysteries' if book.get('excludeFromEarlierSeriesSections') else 'cosy British logic-grid mysteries'
+        kind = ('standalone British mysteries' if any(b.get('excludeFromEarlierSeriesSections') for b in volumes)
+                else 'cosy British logic-grid mysteries')
         summary = f'<p>{total} {kind} across {len(volumes)} volumes.</p>'
     return f'''<section class="section container" aria-labelledby="book-series-heading"><div class="section-heading"><h2 id="book-series-heading">{e(series)} series</h2>{summary}</div>{cards(other_volumes, pre)}</section>'''
 
@@ -177,7 +182,8 @@ def shell(path, title, description, main, image=None, book=None, resource=None, 
     footer = f'''<footer class="footer"><div class="container footer-inner"><div><a class="footer-brand" href="{pre}">K.D.PUBLISHING</a><p>Books for curiosity, creativity and everyday life.</p></div><div><a href="{pre}books/">All books</a><a href="{pre}about/">About</a><a href="{pre}contact/">Contact</a><a href="{pre}privacy/">Privacy & analytics</a></div><small>© {date.today().year} K.D.Publishing</small></div></footer>'''
     consent = '<aside class="cookie-notice" id="cookie-notice" aria-label="Optional analytics" hidden><div class="container consent-inner"><p>May we use optional analytics to understand which books and previews people view? <a href="'+pre+'privacy/">Privacy details</a></p><div class="consent-actions"><button class="button button-secondary button-small" type="button" data-consent="reject">No thanks</button><button type="button" class="button button-small" data-consent="accept">Allow analytics</button></div></div></aside>'
     config = json.dumps({'ga4':GA_ID,'book':({'id':book['id'],'title':short_title(book),'category':book['category'],'asin':book['asin']} if book else None), 'resource':resource}).replace('<','\\u003c')
-    out = f'''<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>{e(title)} | K.D.Publishing</title><meta name="description" content="{e(description)}">{canonical}<meta property="og:type" content="{'book' if book else 'website'}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}">{ogurl}{ogimage}<meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="{pre}styles.css"><script type="application/json" id="site-config">{config}</script><script defer src="{pre}site.js"></script><script defer src="{pre}discovery.js"></script>{structured}{verification_tag(path)}</head><body><a class="skip-link" href="#main">Skip to content</a>{nav}{consent}{CONSENT_BOOTSTRAP}<main id="main" tabindex="-1">{main}</main>{footer}</body></html>'''
+    title_suffix = '' if path == 'contact/index.html' and title == 'Contact K.D.Publishing' else ' | K.D.Publishing'
+    out = f'''<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>{e(title + title_suffix)}</title><meta name="description" content="{e(description)}">{canonical}<meta property="og:type" content="{'book' if book else 'website'}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(description)}">{ogurl}{ogimage}<meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="{pre}styles.css"><script type="application/json" id="site-config">{config}</script><script defer src="{pre}site.js"></script><script defer src="{pre}discovery.js"></script>{structured}{verification_tag(path)}</head><body><a class="skip-link" href="#main">Skip to content</a>{nav}{consent}{CONSENT_BOOTSTRAP}<main id="main" tabindex="-1">{main}</main>{footer}</body></html>'''
     destination = ROOT / path
     destination.parent.mkdir(parents=True,exist_ok=True)
     destination.write_text(out,encoding='utf-8')
@@ -197,7 +203,17 @@ def home():
       <section class="section section-tint"><div class="container"><div class="section-heading"><div><span class="eyebrow">New on our shelves</span><h2>The latest additions</h2></div><a class="text-link" href="latest/">Explore the latest books <span aria-hidden="true">↗</span></a></div>{cards(latest,pre)}</div></section>
       <section class="feature container"><div><span class="eyebrow">A closer look</span><h2>See what’s inside before you shop.</h2><p>Every available sample on this site comes from the actual finished interior. Explore genuine pages, then follow the book’s link to Amazon when you’re ready.</p><a class="button button-dark" href="books/">Browse books</a></div><img src="assets/previews/high-fantasy-realms-3.webp" alt="A detailed waterfall kingdom colouring illustration from High Fantasy Realms" loading="lazy" width="{webp_size(ROOT / "assets/previews/high-fantasy-realms-3.webp")[0]}" height="{webp_size(ROOT / "assets/previews/high-fantasy-realms-3.webp")[1]}"></section>'''
     main += resource_teasers()
-    shell('index.html','Word searches, colouring, coaching & gifts','Discover K.D.Publishing word searches, colouring books, football coaching guides and gifts. Browse real interior previews, try free printables and buy on Amazon.',main,'assets/covers/high-fantasy-realms.webp')
+    structured = ''
+    if ORIGIN:
+        publisher_id = url('') + '#publisher'
+        graph = {'@context': 'https://schema.org', '@graph': [
+            {'@type': 'Organization', '@id': publisher_id, 'name': 'K.D.Publishing',
+             'url': url(''), 'founder': {'@type': 'Person', 'name': 'Kyle Dyer'}},
+            {'@type': 'WebSite', '@id': url('') + '#website', 'url': url(''),
+             'name': 'K.D.Publishing', 'inLanguage': 'en-GB', 'publisher': {'@id': publisher_id}},
+        ]}
+        structured = '<script type="application/ld+json">' + json.dumps(graph) + '</script>'
+    shell('index.html','Word searches, colouring, coaching & gifts','Discover K.D.Publishing word searches, colouring books, football coaching guides and gifts. See real interior previews, try free printables, buy on Amazon UK.',main,'assets/covers/high-fantasy-realms.webp',extra_structured=structured)
 
 
 def catalogue():
@@ -209,7 +225,12 @@ def catalogue():
         count = f'{len(subset)} ' + ('book' if len(subset) == 1 else 'books')
         content=titleblock('Browse by category',name,desc)+f'<section class="container section"><div class="collection-meta"><span>{count} in this collection</span><a class="text-link" href="../../books/">All books <span aria-hidden="true">↗</span></a></div>'+cards(subset,'../../',heading=2)+'</section>'
         content += resource_teasers('../../', key)
-        shell(f'categories/{key}/index.html',name,desc,content,cover_path(subset[0]))
+        meta = {
+            'colouring': "Adult and children's colouring books: fine-line fantasy scenes and dinosaur pages, with real interior samples before you buy on Amazon UK.",
+            'guides': 'Practical football coaching books for first-time U7 and U8 grassroots coaches, with session plans and real interior previews.',
+            'journals': 'Planners and guided journals for reflection, routines and gratitude, with real interior samples before you buy on Amazon UK.',
+        }
+        shell(f'categories/{key}/index.html',name,meta.get(key,desc),content,cover_path(subset[0]))
 
 
 def products():
@@ -217,7 +238,7 @@ def products():
     for b in BOOKS:
         pre='../../';name=short_title(b); image=cover_path(b) if b.get('coverImage') or b['coverSource'] else None
         amazon_url=b.get('amazonUrl') or f'https://www.amazon.co.uk/dp/{b["asin"]}'
-        purchase=(f'<a class="button amazon-link" href="{e(amazon_url)}" target="_blank" rel="noopener noreferrer" data-book-id="{b["id"]}" data-asin="{b["asin"]}">Buy on Amazon UK <span aria-hidden="true">↗</span></a>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else '<p class="review-note">Amazon UK purchase link temporarily unavailable. We’re checking this listing.</p>' if b['status']=='live' else '<p class="review-note">Paperback in review. An Amazon purchase link will be added after publication.</p>')
+        purchase=(f'<a class="button amazon-link" data-placement="product_top" href="{e(amazon_url)}" target="_blank" rel="noopener noreferrer" data-book-id="{b["id"]}" data-asin="{b["asin"]}">Buy on Amazon UK <span aria-hidden="true">↗</span></a>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else '<p class="review-note">Amazon UK purchase link temporarily unavailable. We’re checking this listing.</p>' if b['status']=='live' else '<p class="review-note">Paperback in review. An Amazon purchase link will be added after publication.</p>')
         purchase_note = '<small>Amazon handles your order. Prices and availability may change there.</small>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else ''
         specs=f'<dl class="facts"><div><dt>Format</dt><dd>{e(b.get("format","Paperback"))}</dd></div><div><dt>Author</dt><dd>Kyle Dyer</dd></div><div><dt>Collection</dt><dd>{e(CATS[b["category"]][0])}</dd></div>'+(f'<div><dt>Publisher</dt><dd>{e(b["publisher"])}</dd></div>' if b.get('publisher') else '')+(f'<div><dt>ASIN</dt><dd>{b["asin"]}</dd></div>' if b['asin'] else '')
         specs += ''.join(f'<div><dt>{label}</dt><dd>{e(b[key])}</dd></div>'
@@ -244,13 +265,39 @@ def products():
         related=related_books(b, shelf)
         product_collection = series if series and series != b['title'] else CATS[b['category']][0]
         product_label = '· In review' if b['status'] != 'live' else ('· ' + e(b['edition']) if b.get('edition') else '')
-        second_purchase = purchase.replace('class="button amazon-link"', 'class="button amazon-link" data-placement="after_preview"')
+        second_purchase = purchase.replace('data-placement="product_top"', 'data-placement="after_preview"')
+        dialog_purchase = (purchase.replace('data-placement="product_top"', 'data-placement="preview_dialog"')
+                           if purchase_note else '')
         after_preview = (f'<div class="after-preview"><div><h3>Is this the book for you?</h3><p>Check today’s price and paperback availability on Amazon UK.</p></div>{second_purchase}</div>' if b['status']=='live' and b.get('amazonLinkEnabled',True) else '')
         related_section = f'''<section class="section container"><div class="section-heading"><div><span class="eyebrow">Keep exploring</span><h2>More from this shelf</h2></div><a class="text-link" href="{pre}categories/{b['category']}/">View category <span aria-hidden="true">↗</span></a></div>{cards(related,pre)}</section>''' if related else ''
-        main=f'''<section class="container product"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{pre}">Home</a> / <a href="{pre}categories/{b['category']}/">{e(CATS[b['category']][0])}</a> / <span>{e(name)}</span></nav><div class="product-grid"><div class="product-cover">{cover(b,pre,'eager')}</div><div class="product-info"><span class="eyebrow">{e(product_collection)} {product_label}</span><h1>{e(b.get('pageHeading', b['title']))}</h1>{subtitle}<p class="lead">{e(b.get('productDescription', b['description']))}</p><div class="purchase" id="purchase"><div class="product-actions">{purchase}<a class="button button-secondary" href="#inside">Look inside <span aria-hidden="true">↓</span></a></div>{purchase_note}</div><div class="product-details">{details}</div>{specs}</div></div></section><section class="section section-tint" id="inside"><div class="container"><div class="section-heading"><div><span class="eyebrow">Actual book pages</span><h2>Look inside</h2></div><p>Reduced-size samples from the finished interior. Tap a page for a closer look.</p></div><div class="preview-grid{preview_layout}">{samples}</div>{after_preview}</div></section>{series_section(b, pre)}{reader_reviews.render(b,pre)}{related_section}<dialog class="preview-dialog" aria-label="Enlarged interior preview"><button type="button" class="dialog-close" aria-label="Close preview">Close ×</button>{dialog_image}<p></p>{full_size}</dialog>'''
+        main=f'''<section class="container product"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{pre}">Home</a> / <a href="{pre}categories/{b['category']}/">{e(CATS[b['category']][0])}</a> / <span>{e(name)}</span></nav><div class="product-grid"><div class="product-cover">{cover(b,pre,'eager')}</div><div class="product-info"><span class="eyebrow">{e(product_collection)} {product_label}</span><h1>{e(b.get('pageHeading', b['title']))}</h1>{subtitle}<p class="lead">{e(b.get('productDescription', b['description']))}</p><div class="purchase" id="purchase"><div class="product-actions">{purchase}<a class="button button-secondary" href="#inside">Look inside <span aria-hidden="true">↓</span></a></div>{purchase_note}</div><div class="product-details">{details}</div>{specs}</div></div></section><section class="section section-tint" id="inside"><div class="container"><div class="section-heading"><div><span class="eyebrow">Actual book pages</span><h2>Look inside</h2></div><p>Reduced-size samples from the finished interior. Tap a page for a closer look.</p></div><div class="preview-grid{preview_layout}">{samples}</div>{after_preview}</div></section>{series_section(b, pre)}{reader_reviews.render(b,pre)}{related_section}<dialog class="preview-dialog" aria-label="Enlarged interior preview"><button type="button" class="dialog-close" aria-label="Close preview">Close ×</button>{dialog_image}<p></p>{dialog_purchase}{full_size}</dialog>'''
         main += book_resources(b["id"], pre)
         main += free_page_link(b, pre)
         shell(f'books/{b["id"]}/index.html', b.get('seoTitle', full_title(b)), b.get('metaDescription', b['description']+' See actual interior pages and book information.'), main, image, b)
+
+
+def sitemap_lastmod(page, book=None):
+    """Read the last committed change to this route's page-specific content."""
+    try:
+        stamp = subprocess.check_output(
+            ['git', 'log', '-1', '--format=%cs', '--', page],
+            cwd=ROOT, stderr=subprocess.DEVNULL, text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        stamp = ''
+    if not stamp and book:
+        stamp = book.get('catalogueAdded') or book.get('released') or ''
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', stamp):
+        return ''
+    try:
+        return stamp if date.fromisoformat(stamp) <= date.today() else ''
+    except ValueError:
+        return ''
+
+
+def sitemap_entry(page, book):
+    stamp = sitemap_lastmod(page, book)
+    lastmod = f'<lastmod>{stamp}</lastmod>' if stamp else ''
+    return f'<url><loc>{e(url(page))}</loc>{lastmod}</url>'
 
 
 def simple():
@@ -263,14 +310,15 @@ def simple():
       <section class="contact-card" aria-labelledby="amazon-orders"><span class="eyebrow">Order support</span><h2 id="amazon-orders">Help with an Amazon order</h2><p>Amazon handles purchases made through our book links. For delivery, returns, refunds or payment questions, use the help options for your order in your Amazon account.</p><p>K.D.Publishing does not take payments or manage Amazon orders.</p><a class="button button-dark" href="https://www.amazon.co.uk/gp/your-account/order-history">Your Orders on Amazon UK</a></section>
       <section class="contact-card" aria-labelledby="privacy-choices"><span class="eyebrow">Your choices</span><h2 id="privacy-choices">Privacy &amp; analytics</h2><p>You can browse our books and previews whether you allow optional analytics or decline.</p><p>Our privacy page explains how analytics and Amazon links work. You can also change your analytics choice there.</p><a class="button button-dark" href="../privacy/">Privacy &amp; analytics</a></section>
     </div>'''
-    shell('contact/index.html','Contact','How to get in touch with K.D.Publishing.',contact)
+    shell('contact/index.html','Contact K.D.Publishing','Book enquiries, Amazon order help and privacy choices for K.D.Publishing, independent publisher of word searches, colouring and football coaching books.',contact)
     shell('privacy/index.html','Privacy & analytics','Learn how optional website analytics and Amazon links work on K.D.Publishing.',titleblock('Your choices','Privacy & analytics','How we measure interest in our books.')+'''<section class="container prose section"><h2>Optional analytics</h2><p>Google Analytics 4 is configured, but it does not load until you choose “Allow analytics”. If enabled, Google may set analytics cookies and receive page URLs, referrers, campaign tags, book identifiers and interaction events, including page views, book views, resource views, printable download clicks, related-book clicks, preview opens and outbound Amazon-button clicks. You can decline and still use every part of the site.</p><p>A decision is stored in your browser so the choice remains in effect. You can change it below. Measurement cannot prove that a purchase occurred on Amazon.</p><button class="button button-dark" type="button" id="reset-consent">Change analytics choice</button><h2>Amazon links</h2><p>Clicking “Buy on Amazon UK” opens Amazon in a new tab. Amazon handles its own site, checkout and privacy choices. This website does not collect payment details.</p>'''+reader_reviews.privacy()+'</section>')
     (ROOT/'robots.txt').write_text('User-agent: *\nAllow: /\n'+(f'Sitemap: {ORIGIN}/sitemap.xml\n' if ORIGIN else ''),encoding='utf-8')
     from build_resources import build_resources
     resource_paths = build_resources()
     if ORIGIN:
         paths=['index.html','books/index.html','latest/index.html','about/index.html','contact/index.html','privacy/index.html']+[f'categories/{k}/index.html' for k in CATS]+[f'books/{b["id"]}/index.html' for b in BOOKS]+[FREE_PAGES_PATH]+resource_paths
-        (ROOT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{e(url(p.replace("index.html","")))}</loc></url>' for p in paths)+'</urlset>',encoding='utf-8')
+        book_by_page = {f'books/{book["id"]}/index.html': book for book in BOOKS}
+        (ROOT/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(sitemap_entry(page, book_by_page.get(page)) for page in paths)+'</urlset>',encoding='utf-8')
 
 
 FREE_PAGES_PATH = 'free-colouring-pages/index.html'
@@ -315,7 +363,7 @@ def free_colouring():
     main += ('<section class="container prose section"><h2>Using these pages</h2><p>Free for personal use. Please don’t resell. Print as many copies as you like for yourself, your family or your classroom; '
              'please share a link to this page rather than uploading the files elsewhere.</p><p>© K.D.Publishing. The labelled book extracts come from the finished paperback interiors; Amazon handles book orders, prices and availability.</p></section>')
     first = free_pages()[0]
-    shell(FREE_PAGES_PATH, 'Free printable colouring pages',
+    shell(FREE_PAGES_PATH, 'Free dragon and dinosaur colouring pages (printable PDF)',
           'Download free printable colouring pages from K.D.Publishing books: a dragon over a fantasy castle and a T. rex for kids, as print-ready PDFs.',
           main, first['thumbnail'], resource={'id': 'free-colouring-pages', 'cluster': 'colouring'})
 

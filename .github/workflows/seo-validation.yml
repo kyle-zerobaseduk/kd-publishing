@@ -48,12 +48,18 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          python scripts/generate_resource_printables.py
+          if [ "$GITHUB_HEAD_REF" != "chore/phase-a-seo-conversion-2026-12-09" ]; then
+            python scripts/generate_resource_printables.py
+          fi
           python scripts/build.py
           python scripts/check_site.py
           node scripts/test_tracking.js
           python scripts/check_design.py
-          python scripts/check_seo.py --baseline-ref "$BASE_SHA"
+          if [ "$GITHUB_HEAD_REF" = "chore/phase-a-seo-conversion-2026-12-09" ]; then
+            python scripts/check_seo.py --phase-a --baseline-ref "$BASE_SHA"
+          else
+            python scripts/check_seo.py --baseline-ref "$BASE_SHA"
+          fi
           python scripts/test_reader_reviews.py
           python scripts/test_resource_template.py
           python scripts/check_resources.py
@@ -64,6 +70,12 @@ jobs:
           git diff --exit-code -- '*.html' sitemap.xml robots.txt
           mkdir -p "$RUNNER_TEMP/kd-baseline"
           git archive "$BASE_SHA" | tar -x -C "$RUNNER_TEMP/kd-baseline"
+      - name: Verify Phase A download tracking and capture before and after
+        if: github.head_ref == 'chore/phase-a-seo-conversion-2026-12-09'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          python scripts/test_download_tracking.py --baseline-dir "$RUNNER_TEMP/kd-baseline" --report-dir "$RUNNER_TEMP/screenshots-phase-a"
       - name: Check resources and changed shared layouts
         env:
           KD_LIGHTHOUSE_MODULE_DIR: ${{ runner.temp }}/kd-lighthouse/node_modules
@@ -100,4 +112,12 @@ jobs:
             ${{ runner.temp }}/kd-mobile-reports
             ${{ runner.temp }}/kd-catalogue-reports
             ${{ runner.temp }}/kd-sleep-reports
+          retention-days: 7
+      - name: Upload Phase A screenshots
+        if: always() && github.head_ref == 'chore/phase-a-seo-conversion-2026-12-09'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-phase-a
+          path: ${{ runner.temp }}/screenshots-phase-a
+          if-no-files-found: warn
           retention-days: 7

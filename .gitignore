@@ -8,3 +8,5 @@ __pycache__/
 !assets/resources/*.pdf
 # Owner-requested free colouring pages: one declared interior page per book (see content/free-colouring-pages.json).
 !assets/free-colouring/*.pdf
+
+/screenshots-phase-a/

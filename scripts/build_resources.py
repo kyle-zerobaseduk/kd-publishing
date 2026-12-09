@@ -19,6 +19,8 @@ def render_resource(r):
  body+=f'<article class="container prose section resource-article"><p class="resource-byline">By {e(r["author"])} · Editorially reviewed <time datetime="{r["reviewedDate"]}">{date.fromisoformat(r["reviewedDate"]).strftime("%d %B %Y").lstrip("0")}</time></p>'
  if r['downloads']:
   body+='<section class="resource-downloads" aria-labelledby="downloads"><h2 id="downloads">Free printables</h2>'
+  if r.get('downloadIntro'):
+   body+=f'<p>{e(r["downloadIntro"])}</p>'
   for d in r['downloads']:
    size=(ROOT/d['path']).stat().st_size
    extra=(f' data-activity-id="{e(d["activityId"])}" data-book-id="{e(d["bookId"])}"' if 'activityId' in d else '')
@@ -26,6 +28,9 @@ def render_resource(r):
   body+='<p>The PDF opens directly. You can then save or print it.</p>'
   if r['slug']=='u8-small-squad-training-session':
    body+=f'<p>Want a whole season planned? <a class="text-link" href="{pre}books/season-planner/" data-related-book="season-planner" data-resource-id="{e(r["slug"])}">U7 &amp; U8 Season Planner</a> · 24 guided weeks of 60-minute sessions</p>'
+   body+=f'<p>New to coaching? <a class="text-link" href="{pre}books/first-time-football-coach/" data-related-book="first-time-football-coach" data-resource-id="{e(r["slug"])}">First-Time U7 &amp; U8 Football Coach</a></p>'
+  if r['slug']=='british-nostalgia-word-search-printable':
+   body+=f'<p><a class="button button-secondary" href="{pre}books/british-nostalgia/" data-related-book="british-nostalgia" data-resource-id="{e(r["slug"])}">See inside British Nostalgia Word Search</a></p>'
   body+='</section>'
  for i,s in enumerate(r['sections']):
   body+=f'<section><h2 id="section-{i+1}">{e(s["heading"])}</h2>'
