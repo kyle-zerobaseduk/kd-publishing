@@ -17,6 +17,7 @@ on:
       - 'site.js'
       - 'discovery.js'
       - 'index.html'
+      - 'sitemap.xml'
       - 'categories/**'
       - 'about/**'
       - 'privacy/**'
