@@ -87,8 +87,8 @@ def check():
             assert config['book'] == {'id': b['id'], 'title': b.get('shortTitle') or b['title'], 'category': b['category'], 'asin': b['asin']}, b['id']
             can_buy = b['status'] == 'live' and b.get('amazonLinkEnabled', True)
             destination = b.get('amazonUrl') or f'https://www.amazon.co.uk/dp/{b["asin"]}'
-            assert parsed.amazon == ([destination, destination] if can_buy else []), b['id']
-            assert len(parsed.amazon_buttons) == 2 * int(can_buy), b['id']
+            assert parsed.amazon == ([destination] * 3 if can_buy else []), b['id']
+            assert len(parsed.amazon_buttons) == 3 * int(can_buy), b['id']
             if b['status'] == 'live' and not can_buy:
                 assert 'Amazon UK purchase link temporarily unavailable.' in markup, b['id']
             if can_buy:

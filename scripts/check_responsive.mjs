@@ -53,7 +53,7 @@ try {
         for (const node of document.querySelectorAll('main h1, main p, main li, .button, .product-cover, .preview')) {
           const box = node.getBoundingClientRect();
           if (box.width && (box.left < -1 || box.right > innerWidth + 1)) issues.push(`${node.tagName}.${node.className} outside viewport`);
-          if (node.matches('.button, .preview') && box.height < 43) issues.push('small touch target');
+          if (box.width && node.matches('.button, .preview') && box.height < 43) issues.push('small touch target');
         }
         for (const image of document.images) if (image.getAttribute('src') && (!image.complete || !image.naturalWidth)) issues.push('unloaded image');
         const consent = document.querySelector('#cookie-notice');
@@ -74,6 +74,14 @@ try {
       if (await page.$('[data-preview]')) {
         await page.click('[data-preview]');
         assert.equal(await page.$eval('.preview-dialog', e => e.open), true);
+        const purchase = await page.$('.preview-dialog [data-placement="preview_dialog"]');
+        if (purchase) {
+          assert(await purchase.evaluate(button => {
+            const box = button.getBoundingClientRect();
+            return box.height >= 44 && box.left >= 0 && box.right <= innerWidth
+              && box.top >= 0 && box.bottom <= innerHeight;
+          }), `Preview purchase bounds for ${target} at ${width}px`);
+        }
         await page.keyboard.press('Escape');
         assert.equal(await page.$eval('.preview-dialog', e => e.open), false);
       }

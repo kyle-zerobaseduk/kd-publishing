@@ -64,7 +64,7 @@ try {
     assert.equal(await page.$$eval('form',nodes=>nodes.length),0,'No inactive review form');
     const expected=book.amazonUrl || `https://www.amazon.co.uk/dp/${book.asin}`;
     const canBuy = book.status === 'live' && book.amazonLinkEnabled !== false;
-    assert.deepEqual(await page.$$eval('.amazon-link',nodes=>nodes.map(n=>n.href)),canBuy ? [expected,expected] : []);
+    assert.deepEqual(await page.$$eval('.amazon-link',nodes=>nodes.map(n=>n.href)),canBuy ? [expected,expected,expected] : []);
     assert.equal(await page.evaluate(()=>window.dataLayer===undefined),true);
     await page.click('[data-consent="accept"]');
     // Cancel external navigation only in the test; leave the click handler under test intact.

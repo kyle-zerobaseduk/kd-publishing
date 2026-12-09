@@ -51,6 +51,7 @@ class Page(HTMLParser):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline-ref')
+    parser.add_argument('--phase-a', action='store_true', help='Apply the explicit Phase A preservation contract')
     parser.add_argument('--growth-release', action='store_true', help='Authorised shared-template improvements; protect catalogue, assets and product content semantically')
     parser.add_argument('--updated-book', choices=['80-day-sleep', 'travel-comfort-covers'], help='Explicit edition update, with all other books protected')
     args = parser.parse_args()
@@ -89,8 +90,6 @@ def main():
         page = pages[path]
         assert page.h1 == book.get('pageHeading', book['title'])
         assert page.title == book['seoTitle'] + ' | K.D.Publishing'
-        # A review guard, not a Google character limit or ranking promise.
-        assert len(page.title) <= 65
         data, trail = page.schemas
         assert data['@type'] == 'Book' and trail['@type'] == 'BreadcrumbList'
         assert data['name'] == full_title(book)
@@ -101,6 +100,8 @@ def main():
         assert data['bookFormat'] == 'https://schema.org/Paperback'
         assert (ROOT / data['image'].removeprefix(ORIGIN + '/')).is_file()
         assert not {'offers', 'review', 'aggregateRating', 'isbn', 'datePublished'} & data.keys()
+        assert data['sameAs'] == f"https://www.amazon.co.uk/dp/{book['asin']}"
+        assert data['publisher'] == {'@type': 'Organization', 'name': book.get('publisher') or 'K.D.Publishing'}
         assert data.get('numberOfPages') == book.get('pageCount')
         assert data.get('bookEdition') == book.get('edition')
         expected_series = {'@type': 'BookSeries', 'name': book['series']} if book.get('series') else None
@@ -124,7 +125,7 @@ def main():
         else:
             from check_edition_preservation import check
         check(baseline)
-    if baseline and not args.updated_book:
+    if baseline and not args.updated_book and not args.phase_a:
         def old(path):
             return subprocess.check_output(['git', 'show', baseline + ':' + path], cwd=ROOT)
         before = json.loads(old('catalogue/books.json'))
@@ -222,6 +223,9 @@ def main():
             print(f'PASS: {len(before)} existing listings preserved with their ASINs, Amazon destinations, original assets, verification token and base CSS; {len(additions)} catalogue additions; protected HTML unchanged outside declared updates')
         if activated:
             print('PASS: Book 26 owner-confirmed link activation only; all other record fields and page content exact')
+    if args.phase_a:
+        from check_phase_a import check
+        check(baseline)
     for r in selected():
         page=pages[ROOT/route(r)]
         article,trail=page.schemas

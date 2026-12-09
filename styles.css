@@ -340,3 +340,7 @@ p { margin: 0 0 1.25rem; }
   .preview-grid-large { grid-template-columns: 1fr; }
   .preview-dialog:has(.preview-full-size) { max-width: calc(100vw - 1rem); padding: .5rem; }
 }
+
+/* Leave space for purchase and full-size actions without clipping the preview. */
+.preview-dialog:has(.amazon-link) img { max-height: min(65dvh, calc(100dvh - 15rem)); }
+.preview-dialog .amazon-link { display: flex; margin: .75rem auto 0; }
