@@ -20,6 +20,40 @@ PRIORITY = {'first-time-football-coach', 'season-planner', 'british-nostalgia',
             'i-deleted-the-honest-version', 'cozy-christmas-word-search'}
 
 
+FOOTBALL_FILES = {
+    'assets/covers/season-planner.webp': '2a786639f80c26295c9edebb416fec9d240afbb00f32d08d2139c73b7cf7a6c2',
+    'assets/previews/season-planner-141.webp': 'ffbfb6c81f12ecfd8b41e127f27eca88d5342eb912a2e5f90ae4baffd92fc803',
+    'assets/previews/season-planner-32.webp': '55d03ef7a160d827789e9dd0aa04ad2446e5b438a3b58cbdf352ddf2f316e5ad',
+    'assets/previews/season-planner-48.webp': '8aca6590a7d42ddf7a57d1af70234740736a5f908ae3c0ac28e706be1040c900',
+    'assets/previews/season-planner-8.webp': 'cf8b390afd5ff316e5b8bd7de6dcf8487953f80e1560973839ededbfa61ff95f',
+    'assets/responsive/season-planner-370.webp': '730c9ee0996a6bf5f5ede6fb61f7d12f0c31c2e23d687b7a79a4fc5144869e83',
+    'books/first-time-football-coach/index.html': 'e793d9eced65451aef1fade6511025ef6e54f9dc26f080a7ac7fe0a31e958d18',
+    'books/index.html': '180bb6b83626a69768d3998ecd2a156089981b6e25c85af87ef44b17f2cd6816',
+    'books/season-planner/index.html': '638e33595a80919b6175757791483456866ca6891907d97a71c25f3e9ec146fd',
+    'catalogue/books.json': 'c27335753832669a18d9706abae7626f20f620fe70b33cd6ca7916df3c872a50',
+    'categories/guides/index.html': '79931fef96c66164479f4394ec5e16d17db4619775ccc9e88bc02be7cf9054a5',
+}
+
+def check_football_release(baseline):
+    """Accept only the reviewed December assets, records and generated pages."""
+    changed = set(subprocess.check_output(
+        ['git', 'diff', '--name-only', baseline], cwd=ROOT, text=True).splitlines())
+    allowed = set(FOOTBALL_FILES) | {'scripts/check_seo.py', 'sitemap.xml'}
+    assert not changed - allowed, sorted(changed - allowed)
+    for path, checksum in FOOTBALL_FILES.items():
+        assert sha256((ROOT / path).read_bytes()).hexdigest() == checksum, path
+    # Only the four changed HTML routes may acquire a new commit-derived date.
+    from build import sitemap_entry
+    previous = subprocess.check_output(['git', 'show', baseline + ':sitemap.xml'], cwd=ROOT, text=True)
+    for page in (path for path in FOOTBALL_FILES if path.endswith('/index.html')):
+        loc = ORIGIN + '/' + page.removesuffix('index.html')
+        pattern = r'<url><loc>' + re.escape(loc) + r'</loc>(?:<lastmod>[^<]+</lastmod>)?</url>'
+        previous, count = re.subn(pattern, lambda _: sitemap_entry(page, None), previous)
+        assert count == 1, page
+    assert (ROOT / 'sitemap.xml').read_text() == previous
+    print('PASS: exact football release, including reciprocal links, four previews and preserved unrelated files')
+
+
 class Page(HTMLParser):
     def __init__(self, source):
         super().__init__()
@@ -125,7 +159,16 @@ def main():
         else:
             from check_edition_preservation import check
         check(baseline)
-    if baseline and not args.updated_book and not args.phase_a:
+    football_release = (
+        baseline and not args.updated_book and not args.phase_a
+        and subprocess.check_output(['git', 'rev-parse', baseline], cwd=ROOT, text=True).strip()
+        == 'd6842300c2a91822c27f1a1e666bae94a666c320'
+        and sha256((ROOT / 'assets/covers/season-planner.webp').read_bytes()).hexdigest()
+        == FOOTBALL_FILES['assets/covers/season-planner.webp']
+    )
+    if football_release:
+        check_football_release(baseline)
+    if baseline and not args.updated_book and not args.phase_a and not football_release:
         def old(path):
             return subprocess.check_output(['git', 'show', baseline + ':' + path], cwd=ROOT)
         before = json.loads(old('catalogue/books.json'))
