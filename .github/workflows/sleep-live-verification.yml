@@ -23,7 +23,7 @@ jobs:
       - name: Wait for Pages, then inspect the public website
         env:
           CHROME_PATH: /usr/bin/google-chrome
-        run: python scripts/verify_sleep_release.py --base-url https://kyle-zerobaseduk.github.io/kd-publishing/ --wait-seconds 600 --report-dir "$RUNNER_TEMP/sleep-live"
+        run: python scripts/verify_sleep_release.py --base-url https://kdpublishing.co.uk/ --wait-seconds 600 --report-dir "$RUNNER_TEMP/sleep-live"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

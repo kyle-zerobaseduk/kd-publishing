@@ -89,6 +89,7 @@ for p in ROOT.rglob('index.html'):
  parser=LinkScope();parser.page=p;parser.feed(p.read_text())
 ns={'s':'http://www.sitemaps.org/schemas/sitemap/0.9'}
 sitemap=[n.text for n in ElementTree.parse(ROOT/'sitemap.xml').findall('.//s:loc',ns)]
-expected={'https://kyle-zerobaseduk.github.io/kd-publishing/'+p.relative_to(ROOT).as_posix().removesuffix('index.html') for p in ROOT.rglob('index.html')}
+from build import ORIGIN
+expected={ORIGIN+'/'+p.relative_to(ROOT).as_posix().removesuffix('index.html') for p in ROOT.rglob('index.html')}
 assert len(sitemap)==len(expected) and set(sitemap)==expected
 print(f'PASS exact release scope: {len(chosen)} articles, 4 non-empty hubs, {len([d for r in chosen for d in r["downloads"]])} downloads; no unreleased links; sitemap equals canonical page set')

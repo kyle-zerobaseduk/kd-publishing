@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from PIL import Image
+from build import ORIGIN
 
 ROOT=Path(__file__).resolve().parents[1]
 queue=json.loads((ROOT/'marketing/2026-10-growth/queue.json').read_text())
@@ -35,5 +36,5 @@ for pin in pins:
 for path in ROOT.glob('assets/social/*.webp'):
  with Image.open(path) as im:assert im.size==(1200,630)
  pages=list(ROOT.glob('resources/*/'+path.stem+'/index.html'));assert len(pages)==1
- assert 'https://kyle-zerobaseduk.github.io/kd-publishing/assets/social/'+path.name in pages[0].read_text()
+ assert ORIGIN+'/assets/social/'+path.name in pages[0].read_text()
 print('PASS: 30 unique 1000x1500 draft Pins, matching live-site routes, copy limits, UTM tags, checksums, approval/schedule gates and three 1200x630 sharing images')
