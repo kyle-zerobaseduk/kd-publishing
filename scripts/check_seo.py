@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 from build_resources import selected
 from resource_content import route
-from build import BOOKS, CATS, ORIGIN, ROOT, LEGACY_ORIGIN, PHASE_B_ORIGIN, PHASE_B_BASE, e, full_title, series_section, verification_tag, CONSENT_BOOTSTRAP
+from build import BOOKS, CATS, ORIGIN, ROOT, e, full_title, series_section, verification_tag, CONSENT_BOOTSTRAP
 
 PRIORITY = {'first-time-football-coach', 'season-planner', 'british-nostalgia',
             'i-deleted-the-honest-version', 'cozy-christmas-word-search'}
@@ -168,17 +168,6 @@ def main():
     )
     if football_release:
         check_football_release(baseline)
-    phase_b = (
-        baseline and not args.updated_book and not args.phase_a and ORIGIN == PHASE_B_ORIGIN
-        and (ROOT / 'sitemap.xml').read_bytes() == subprocess.check_output(
-            ['git', 'show', PHASE_B_BASE + ':sitemap.xml'], cwd=ROOT).replace(
-                LEGACY_ORIGIN.encode(), PHASE_B_ORIGIN.encode())
-        and subprocess.check_output(['git', 'rev-parse', baseline], cwd=ROOT, text=True).strip()
-        == PHASE_B_BASE
-    )
-    if phase_b:
-        from check_phase_b import check
-        check(baseline)
     if baseline and not args.updated_book and not args.phase_a and not football_release:
         def old(path):
             return subprocess.check_output(['git', 'show', baseline + ':' + path], cwd=ROOT)
@@ -221,11 +210,7 @@ def main():
         for name in ['robots.txt', *original_assets]:
             if dragons_correction and name == dragons_cover:
                 continue
-            expected = old(name)
-            if phase_b and name == 'robots.txt':
-                expected = expected.replace((LEGACY_ORIGIN + '/sitemap.xml').encode(),
-                                            (PHASE_B_ORIGIN + '/sitemap.xml').encode())
-            assert (ROOT/name).read_bytes() == expected, name
+            assert (ROOT/name).read_bytes() == old(name), name
         baseline_css=old('styles.css').decode()
         assert (ROOT/'styles.css').read_text().startswith(baseline_css), 'Existing design CSS altered'
         def protected(markup):
@@ -249,8 +234,6 @@ def main():
                 collection_pages = {'index.html', 'books/index.html', 'latest/index.html'} | {f'categories/{b["category"]}/index.html' for b in additions}
                 if relative in new_pages | collection_pages: continue
             previous=old(path.relative_to(ROOT).as_posix()).decode()
-            if phase_b:
-                previous = previous.replace(LEGACY_ORIGIN, PHASE_B_ORIGIN)
             if dragons_correction:
                 expected = existing_cover_tag.sub(lambda match: f'{match[1]}{e(cover_alt)}{match[2]}964{match[3]}', previous)
                 assert path.read_text() == expected, f'Page changed beyond the Dragons cover attributes: {relative}'

@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://kdpublishing.co.uk/sitemap.xml
+Sitemap: https://kyle-zerobaseduk.github.io/kd-publishing/sitemap.xml
