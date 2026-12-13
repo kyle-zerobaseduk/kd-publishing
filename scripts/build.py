@@ -6,7 +6,6 @@ import re
 import subprocess
 from datetime import date
 from functools import cache
-from hashlib import sha256
 from pathlib import Path
 from book_assets import cover_path, preview_path
 from growth import resource_teasers, catalogue_controls, related_books
@@ -15,10 +14,7 @@ import reader_reviews
 ROOT = Path(__file__).resolve().parents[1]
 BOOKS = json.loads((ROOT / 'catalogue/books.json').read_text())
 # Verified GitHub Pages production address. Override only when the live domain changes.
-LEGACY_ORIGIN = 'https://kyle-zerobaseduk.github.io/kd-publishing'
-PHASE_B_ORIGIN = 'https://kdpublishing.co.uk'
-PHASE_B_BASE = 'fd0e59eeb95860f80e5b7c50e3073b66360889e6'
-ORIGIN = os.environ.get('KD_SITE_URL', PHASE_B_ORIGIN).rstrip('/')
+ORIGIN = os.environ.get('KD_SITE_URL', 'https://kyle-zerobaseduk.github.io/kd-publishing').rstrip('/')
 GA_ID = os.environ.get('KD_GA4_ID', 'G-64LMW6KFB7')
 SEARCH_CONSOLE_TOKEN = json.loads((ROOT / 'catalogue/search-console.json').read_text())['verificationToken']
 HOME_LATEST_COUNT = 4
@@ -280,23 +276,8 @@ def products():
         shell(f'books/{b["id"]}/index.html', b.get('seoTitle', full_title(b)), b.get('metaDescription', b['description']+' See actual interior pages and book information.'), main, image, b)
 
 
-@cache
-def phase_b_preserved_lastmods():
-    return json.loads((ROOT / "catalogue/phase-b-lastmod-baseline.json").read_text())
-
-
 def sitemap_lastmod(page, book=None):
-    """Read the last committed content change, ignoring the approved host-only move."""
-    if ORIGIN == PHASE_B_ORIGIN:
-        preserved = phase_b_preserved_lastmods().get(page)
-        if preserved:
-            stamp, approved = preserved
-            # Normalise only the exact hostname migration; any other edit uses
-            # the usual committed content date rather than the preserved date.
-            markup = (ROOT / page).read_bytes()
-            legacy_markup = markup.replace(PHASE_B_ORIGIN.encode(), LEGACY_ORIGIN.encode())
-            if sha256(legacy_markup).hexdigest() == approved:
-                return stamp
+    """Read the last committed change to this route's page-specific content."""
     try:
         stamp = subprocess.check_output(
             ['git', 'log', '-1', '--format=%cs', '--', page],
