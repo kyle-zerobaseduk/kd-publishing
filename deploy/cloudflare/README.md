@@ -1,0 +1,4 @@
+# Official Cloudflare site release source
+This branch records the exact static files prepared for kdpublishing.co.uk. Keep main and legacy GitHub Pages separate. The production Worker is kd-publishing-web. The site asset set is exactly the entries in static-files.sha256; do not upload the repository, authoring sources, or workflow files as site assets. Before uploading, verify each listed file's SHA-256, confirm the production version and record the version to roll back to. Compare the final Cloudflare deployment with this source commit.
+This release is based on the verified production baseline 6a11d9a0 and the legacy source commit 53e70b08f162bfccea975355809fdefeb02c87ec. Tested upload ZIP SHA-256: 454fa1932a2327f6cc6091dee90ac8187d96df59362712c834cf84f8cfcba492.
+The catalogue, website features and host-specific canonical URLs are kept together here. Do not merge these canonical outputs into legacy main or change legacy redirects without separate owner approval.
